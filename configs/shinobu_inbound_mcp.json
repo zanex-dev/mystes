@@ -1,0 +1,39 @@
+{
+  "mcpServers": {
+    "reiji-maigo": {
+      "command": "reiji",
+      "args": [
+        "mcp"
+      ],
+      "env": {
+        "REIJI_MAIGO_HOME": "<REIJI_MAIGO_HOME>"
+      },
+      "disabled": false,
+      "timeout_sec": 15.0
+    },
+    "rasen-fuukin": {
+      "command": "rasen",
+      "args": [
+        "mcp",
+        "--include-v2"
+      ],
+      "env": {
+        "RASEN_FUUKIN_HOME": "<RASEN_FUUKIN_HOME>",
+        "REIJI_MAIGO_HOME": "<REIJI_MAIGO_HOME>"
+      },
+      "disabled": false,
+      "timeout_sec": 15.0
+    },
+    "jizaihou": {
+      "command": "jizai",
+      "args": [
+        "mcp"
+      ],
+      "env": {
+        "JIZAIHOU_HOME": "<JIZAIHOU_HOME>"
+      },
+      "disabled": false,
+      "timeout_sec": 15.0
+    }
+  }
+}

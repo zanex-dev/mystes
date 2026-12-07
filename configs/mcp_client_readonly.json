@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "reiji-maigo": {
+      "command": "reiji",
+      "args": [
+        "mcp",
+        "--read-only"
+      ],
+      "env": {
+        "REIJI_MAIGO_HOME": "<REIJI_MAIGO_HOME>"
+      }
+    },
+    "jizaihou": {
+      "command": "jizai",
+      "args": [
+        "mcp",
+        "--read-only"
+      ],
+      "env": {
+        "JIZAIHOU_HOME": "<JIZAIHOU_HOME>"
+      }
+    }
+  }
+}

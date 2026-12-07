@@ -1,0 +1,24 @@
+[build-system]
+requires = []
+build-backend = "suite_build"
+backend-path = ["."]
+
+[project]
+name = "shinobu-suite"
+version = "0.1.0"
+description = "Local four-kernel Shinobu suite, external frontend slot, and Quad-Kernel Joint Protocol. Codename: Mystes."
+readme = "README.md"
+license = "PolyForm-Noncommercial-1.0.0"
+authors = [{ name = "zanex" }]
+requires-python = ">=3.15"
+dependencies = []
+# Install shinobu-core, reiji-maigo, rasen-fuukin and jizaihou separately,
+# or place sibling checkouts beside this repository for editable discovery.
+
+[project.urls]
+Homepage = "https://github.com/zanex-dev/mystes"
+Repository = "https://github.com/zanex-dev/mystes"
+Documentation = "https://github.com/zanex-dev/mystes/blob/main/JOINT_PROTOCOL.md"
+
+[project.scripts]
+shinobu-suite = "shinobu_suite.cli:main"

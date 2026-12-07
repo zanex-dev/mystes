@@ -1,0 +1,26 @@
+# Python & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.venv/
+venv/
+
+# Local suite runtime state & logs
+.suite-home/
+daemon.log
+*.db
+*.db-wal
+*.db-shm
+
+# Local version snapshots (archived via version-seal)
+_versions/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

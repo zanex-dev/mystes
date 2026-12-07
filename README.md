@@ -1,0 +1,122 @@
+# Mystes (`shinobu-suite`) — Quad-Kernel Assembly & Joint Protocol
+
+<p align="center">
+  <strong>English</strong> · <a href="README_ZH.md">简体中文</a> · <a href="JOINT_GUIDE.md">👤 3-Min Guide</a> · <a href="AGENTS.md">🤖 AI Auto-Setup (AGENTS.md)</a> · <a href="JOINT_PROTOCOL.md">📜 Protocol (JP-1..10)</a> · <a href="LICENSE">License</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-%3E%3D3.15%20Stdlib-3776AB" alt="Python >=3.15 Stdlib" />
+  <img src="https://img.shields.io/badge/Core%20Deps-0-059669" alt="0 Dependencies" />
+  <img src="https://img.shields.io/badge/Code-PolyForm%20NC%201.0-e11d48" alt="Code: PolyForm NC 1.0" />
+  <img src="https://img.shields.io/badge/Spec%20%26%20Templates-CC0%20%2F%20MIT-2563eb" alt="Spec & Templates: CC0-1.0 OR MIT" />
+</p>
+
+**Mystes** (密斯提斯, distributed as `shinobu-suite`) is the zero-dependency assembly vessel, headless single-writer daemon, external frontend slot, and authoritative **Quad-Kernel Joint Protocol** (`JP-1`–`JP-10`) connecting four orthogonal Python 3.15+ microkernels without cross-kernel hard imports or a fifth coordinator database.
+
+> **Start Here**: 👤 Humans → [**3-Minute Turnkey Setup Guide (`JOINT_GUIDE.md`)**](JOINT_GUIDE.md) · 🤖 AI Coding Agents → [**Autonomous Setup Playbook (`AGENTS.md`)**](AGENTS.md) · 📜 Implementers & Auditors → [**Joint Protocol (`JOINT_PROTOCOL.md`)**](JOINT_PROTOCOL.md)
+
+---
+
+## Architecture at a Glance
+
+```text
+                    External Frontend Slot (JP-9, opt-in)
+             [--frontend-dir / SHINOBU_FRONTEND_DIR / manifest.json]
+                                      │
+                   Bearer GET /api/suite/pulse + HTTP/SSE
+                                      ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  shinobu-suite (Mode B Single-Process Assembly · pid.lock daemon)   │
+  │                                                                     │
+  │  Host Runtime  ──► shinobu-core (v1.5.0 · Frozen L0 · HTTP/SSE)     │
+  │                      ├── reiji-maigo  (v0.4.0 · Working Memory)     │
+  │                      ├── rasen-fuukin (v0.7.0 · Prospective Intent) │
+  │                      └── jizaihou     (v0.9.0 · 4-Tier Actuation)   │
+  └─────────────────────────────────────────────────────────────────────┘
+         ▲                                                      ▲
+         │ Mode A alternative: stdio MCP JSON configs           │ Optional zero-import
+         │ (configs/*.json · mutually exclusive writer)         │ perimeter (JP-10):
+         │                                                      │  · acerola-orion (telemetry/UI)
+   Any MCP Host                                                 │  · agent-blindfold (media shield)
+  (Claude / Codex / AGY)                                        │  · kiss-shot (E2EE cloud offload)
+```
+
+---
+
+## Core Compatibility Matrix
+
+Install the four microkernels separately (or place sibling checkouts beside this repository for automatic editable discovery):
+
+| Microkernel | Baseline | Role | Single-Kernel Contract |
+| :--- | :---: | :--- | :--- |
+| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu) (`shinobu-core`) | `1.5.0` | Host orchestration, frozen L0 prefix, append-only memory, HTTP/SSE | [`PROTOCOL.md`](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL.md) |
+| [`zanex-dev/reiji-maigo`](https://github.com/zanex-dev/reiji-maigo) | `0.4.0` | Dual-tier working memory, bitemporal cards, evidence & three-bee curation | [`PROTOCOL.md`](https://github.com/zanex-dev/reiji-maigo/blob/main/PROTOCOL.md) |
+| [`zanex-dev/rasen-fuukin`](https://github.com/zanex-dev/rasen-fuukin) | `0.7.0` | Prospective intentions, read-only staging sandbox, VoI whisper gate | [`PROTOCOL.md`](https://github.com/zanex-dev/rasen-fuukin/blob/main/PROTOCOL.md) |
+| [`zanex-dev/jizaihou`](https://github.com/zanex-dev/jizaihou) | `0.9.0` | Guarded 4-tier execution waterfall, JRP/1.1 slots & 0-token signals | [`PROTOCOL.md`](https://github.com/zanex-dev/jizaihou/blob/main/PROTOCOL.md) |
+| **Optional Perimeter** | — | [`acerola-orion`](https://github.com/zanex-dev/acerola-orion) (`2.4.5`, read-only telemetry & ops UI), [`agent-blindfold`](https://github.com/zanex-dev/agent-blindfold) (`1.2.0`, inbound `PreToolUse` media firewall), [`kiss-shot`](https://github.com/zanex-dev/kiss-shot) (`1.3.0`, outbound `AES-256-GCM` GPU offload) | Zero hard import (see [`JP-10`](JOINT_PROTOCOL.md#jp-10-optional-ecosystem-perimeter-v1-non-goals-v2-extension-slot-and-conformance)) |
+
+---
+
+## Two Ownership Modes (Choose One Per Data Home)
+
+- **Mode A — External MCP Client (`configs/`)**
+  - [`configs/mcp_client_readonly.json`](configs/mcp_client_readonly.json): read-only observation profile (`reiji --read-only` + `jizai --read-only`).
+  - [`configs/mcp_client_full.json`](configs/mcp_client_full.json): all four kernels over isolated stdio subprocesses.
+  - [`configs/shinobu_inbound_mcp.json`](configs/shinobu_inbound_mcp.json): mount Reiji/Rasen/Jizai into `<SHINOBU_HOME>/mcp_servers.json` without self-recursion.
+- **Mode B — Single-Process Assembly & Headless Daemon (`shinobu-suite`)**
+  - Explicit in-process wiring via [`quad_fusion.py`](quad_fusion.py) (`open_quad_fusion`) and thin daemon wrapper via [`shinobu_suite/`](shinobu_suite/).
+  - Enforces loopback-only binding (`127.0.0.1`), exclusive `<home>/runtime/pid.lock` single-writer lock, read-only `GET /api/suite/pulse`, and graceful request draining before shutdown.
+
+---
+
+## Quick Start (Mode B)
+
+```powershell
+# 1. Editable install (pure stdlib, no external deps) & initialize local home
+.\scripts\install.ps1
+
+# 2. Run health & clean-room diagnostics
+python -B -m shinobu_suite doctor --home .\.suite-home --json
+
+# 3. Start the local loopback daemon (optional external frontend via --frontend-dir)
+python -B -m shinobu_suite start --home .\.suite-home --port 18790 --json
+
+# 4. Inspect status or stop gracefully
+python -B -m shinobu_suite status --home .\.suite-home --json
+python -B -m shinobu_suite stop --home .\.suite-home --json
+```
+
+### Pluggable External Frontend Slot (`JP-9`)
+
+The suite leaves an explicit, sandboxed slot for custom companion frontends without touching kernel code. Selection order at startup:
+1. `--frontend-dir <DIR>`
+2. `SHINOBU_FRONTEND_DIR` environment variable
+3. Bundled [`frontend/manifest.json`](frontend/manifest.json) (`"active": true` opt-in; defaults to `false`)
+4. Automatic fallback to Shinobu's built-in console (`render_console_html()`)
+
+See [`JOINT_PROTOCOL.md` — JP-9](JOINT_PROTOCOL.md#jp-9-external-frontend-slot-protocol) for reserved API routes, static traversal rejection (`403`), and the zero-write `/api/suite/pulse` schema.
+
+---
+
+## Conformance Verification
+
+Any compliant assembly, fork, or replacement frontend must pass these three offline checks from the repository root:
+
+```powershell
+python -B -W error::ResourceWarning smoke_quad_fusion.py
+python -B -W error::ResourceWarning -m unittest tests/test_suite.py -v
+python -B -m shinobu_suite doctor --home <initialized-home> --json
+```
+
+---
+
+## Dual-License Separation
+
+Following the same **open specification, protected runtime** principle as [`jizaihou/docs/JRP_SPEC.md`](https://github.com/zanex-dev/jizaihou/blob/main/docs/JRP_SPEC.md):
+
+| Scope | Files | License |
+| :--- | :--- | :--- |
+| **Joint Protocol Specification & Templates** | `JOINT_PROTOCOL.md`, `JOINT_PROTOCOL_ZH.md`, `configs/*.json`, `frontend/manifest.json` schema | **`CC0-1.0 OR MIT`** — free to implement, adapt, or build compatible commercial/open-source clients, frontends, and bridges. |
+| **Suite Runtime Source & Scripts** | `shinobu_suite/`, `quad_fusion.py`, `smoke_quad_fusion.py`, `suite_build.py`, `scripts/`, `tests/` | **`PolyForm-Noncommercial-1.0.0`** ([`LICENSE`](LICENSE)) — free for personal, academic, and noncommercial use; commercial use requires prior written authorization. |
+
+> **Upstream Kernel Notice**: This repository declares `dependencies = []`. Each assembled microkernel (`shinobu-core`, `reiji-maigo`, `rasen-fuukin`, `jizaihou`, and optional perimeter repos) remains governed by its own repository's `PolyForm-Noncommercial-1.0.0` license.

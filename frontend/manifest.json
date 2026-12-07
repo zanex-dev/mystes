@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "active": false,
+  "entry": "index.html",
+  "title": "Shinobu external frontend slot",
+  "note": "Inactive by default. Set active to true, SHINOBU_FRONTEND_DIR, or --frontend-dir to opt in."
+}
