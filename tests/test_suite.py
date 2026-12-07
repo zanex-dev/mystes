@@ -241,6 +241,7 @@ class SuiteTests(unittest.TestCase):
             '.git', '.suite-home', '.pytest_cache', '__pycache__',
             'build', 'dist', '.venv', '_versions',
         }
+        binary_asset_suffixes = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico'}
         for dirpath, dirnames, filenames in os.walk(ROOT):
             dirnames[:] = [name for name in dirnames if name not in exempt_dirs and not name.endswith('.egg-info')]
             rel_dir = Path(dirpath).relative_to(ROOT)
@@ -248,6 +249,12 @@ class SuiteTests(unittest.TestCase):
                 if rel_dir == Path('.') and filename in exempt_root_docs:
                     continue
                 path = Path(dirpath) / filename
+                if path.suffix.lower() in binary_asset_suffixes:
+                    raw = path.read_bytes()
+                    self.assertGreater(len(raw), 0, str(path.relative_to(ROOT)))
+                    if path.suffix.lower() == '.png':
+                        self.assertTrue(raw.startswith(b'\x89PNG\r\n\x1a\n'), str(path.relative_to(ROOT)))
+                    continue
                 content = path.read_bytes().decode('utf-8', errors='replace').lower()
                 for value in forbidden:
                     self.assertNotIn(value, content, str(path.relative_to(ROOT)))

@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.15"]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Install upstream kernels and shinobu-suite
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-deps git+https://github.com/zanex-dev/shinobu.git git+https://github.com/zanex-dev/reiji-maigo.git git+https://github.com/zanex-dev/rasen-fuukin.git git+https://github.com/zanex-dev/jizaihou.git
+          pip install --no-build-isolation --no-deps -e .
+
+      - name: Check frontend JavaScript syntax
+        run: |
+          node --check frontend/js/api.js
+          node --check frontend/js/markdown.js
+          node --check frontend/js/app.js
+
+      - name: Run quad-fusion offline smoke test
+        run: python -B -W error::ResourceWarning smoke_quad_fusion.py
+
+      - name: Run shinobu-suite unit test suite
+        run: python -B -W error::ResourceWarning -m unittest tests/test_suite.py -v
+
+      - name: Verify CLI init and doctor in clean temp home
+        run: |
+          python -B -m shinobu_suite init --home "${{ runner.temp }}/mystes-smoke-home" --json
+          python -B -m shinobu_suite doctor --home "${{ runner.temp }}/mystes-smoke-home" --json

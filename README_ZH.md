@@ -96,6 +96,14 @@ Mystes 直接复用 `shinobu-core` 原生 `shinobu_core.ui.frontend_slot` 与 `D
 
 `/ui` 永久保留为内置控制台兜底；静态穿越 `403` 防护、Windows 安全 MIME、`HEAD` 与单区间 `206` / `416` 均直接继承单核实现。本仓的前端增量仅为随包 [`frontend/manifest.json`](frontend/manifest.json) 入口与 Bearer 鉴权、零写入只读 `GET /api/suite/pulse`；兼容前端在单核返回 `404` 时隐藏该可选视图。套件契约详见 [`JOINT_PROTOCOL_ZH.md` — JP-9](JOINT_PROTOCOL_ZH.md#jp-9-外置前端插槽协议)。
 
+#### 随包参考前端四套主题预设（1440×900）
+
+| `moss-tactical`（苍苔战术） | `endfield-paper`（终末地宣纸） |
+| :---: | :---: |
+| ![Mystes 外置前端 — moss-tactical](assets/screenshots/preset-moss-tactical_v1.png) | ![Mystes 外置前端 — endfield-paper](assets/screenshots/preset-endfield-paper_v1.png) |
+| **`monet-linen`（莫奈亚麻 / `origami`）** | **`phantom-crimson`（怪盗绯红 / `slash`）** |
+| ![Mystes 外置前端 — monet-linen](assets/screenshots/preset-monet-linen_v1.png) | ![Mystes 外置前端 — phantom-crimson](assets/screenshots/preset-phantom-crimson_v1.png) |
+
 ---
 
 ## 一键合规自证

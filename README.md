@@ -97,6 +97,14 @@ Mystes directly reuses `shinobu-core`'s native `shinobu_core.ui.frontend_slot` a
 
 `/ui` always opens the built-in emergency console. Static traversal rejection (`403`), Windows-safe MIME, `HEAD`, and single-range `206` / `416` come directly from the core. The suite's frontend delta is the bundled [`frontend/manifest.json`](frontend/manifest.json) entry and Bearer-authenticated, zero-write `GET /api/suite/pulse`; compatible frontends hide that optional view on standalone `404`. See [`JOINT_PROTOCOL.md` — JP-9](JOINT_PROTOCOL.md#jp-9-external-frontend-slot-protocol) for the suite contract.
 
+#### Bundled Companion Frontend Presets (1440×900)
+
+| `moss-tactical` (Dark Tactical) | `endfield-paper` (Warm Paper) |
+| :---: | :---: |
+| ![Mystes Frontend — moss-tactical](assets/screenshots/preset-moss-tactical_v1.png) | ![Mystes Frontend — endfield-paper](assets/screenshots/preset-endfield-paper_v1.png) |
+| **`monet-linen` (`origami`)** | **`phantom-crimson` (`slash`)** |
+| ![Mystes Frontend — monet-linen](assets/screenshots/preset-monet-linen_v1.png) | ![Mystes Frontend — phantom-crimson](assets/screenshots/preset-phantom-crimson_v1.png) |
+
 ---
 
 ## Conformance Verification
