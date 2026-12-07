@@ -51,6 +51,17 @@ def pid_alive(pid):
         return False
     except PermissionError:
         return True
+    proc_root = Path('/proc')
+    if proc_root.is_dir():
+        try:
+            stat = (proc_root / str(pid) / 'stat').read_text(encoding='utf-8', errors='replace')
+        except FileNotFoundError:
+            return False
+        except OSError:
+            return True
+        rparen = stat.rfind(')')
+        if rparen != -1 and stat[rparen + 1:].lstrip().startswith(('Z', 'X')):
+            return False
     return True
 
 
