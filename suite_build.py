@@ -36,7 +36,9 @@ def _wheel(directory, editable):
     else:
         for path in [ROOT / 'quad_fusion.py', *(ROOT / 'shinobu_suite').glob('*.py')]:
             entries[path.relative_to(ROOT).as_posix()] = path.read_bytes()
-        for path in (ROOT / 'frontend').iterdir():
+        for fname in ('LICENSE', 'README.md', 'README_ZH.md', 'JOINT_PROTOCOL.md', 'JOINT_PROTOCOL_ZH.md'):
+            entries[fname] = (ROOT / fname).read_bytes()
+        for path in (ROOT / 'frontend').rglob('*'):
             if path.is_file():
                 entries[path.relative_to(ROOT).as_posix()] = path.read_bytes()
     record = io.StringIO(newline='')

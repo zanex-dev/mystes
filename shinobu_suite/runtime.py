@@ -1,41 +1,21 @@
 """Minimal extensions to the original Shinobu HTTP daemon."""
 
-import mimetypes
-import os
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
-import json
+from urllib.parse import urlsplit
 
 import quad_fusion  # Also enables the existing sibling-repository fallback.
+from shinobu_core.ui.frontend_slot import (
+    select_frontend as _core_select_frontend,
+    static_file,
+)
 from shinobu_core.server.daemon import DaemonServer, _DaemonRequestHandler
 
 
-def static_file(directory, request_path):
-    parsed = urlsplit(request_path)
-    path = unquote(parsed.path)
-    if (parsed.scheme or parsed.netloc or not path.startswith('/') or path.startswith('//')
-            or any(segment == '..' for segment in path.split('/'))
-            or any(char in path for char in ('\\', ':', '\x00', '%'))):
-        return None
-    target = (directory / (path.lstrip('/') or 'index.html')).resolve()
-    if not target.is_relative_to(directory) or not target.is_file():
-        return None
-    return target
+DEFAULT_FRONTEND_DIR = Path(__file__).resolve().parents[1] / 'frontend'
 
 
 def select_frontend(explicit=None):
-    directory = explicit or os.environ.get('SHINOBU_FRONTEND_DIR')
-    source = 'argument' if explicit else 'environment'
-    if not directory:
-        source = 'manifest'
-        directory = Path(__file__).resolve().parents[1] / 'frontend'
-        manifest = directory / 'manifest.json'
-        if not manifest.is_file() or json.loads(manifest.read_text(encoding='utf-8')).get('active') is not True:
-            return {'mode': 'builtin', 'reason': 'external frontend inactive', 'directory': None}
-    directory = Path(directory).expanduser().resolve()
-    valid = static_file(directory, '/') is not None
-    return {'mode': 'external' if valid else 'builtin', 'source': source,
-            'directory': str(directory), 'reason': None if valid else 'missing safe index.html'}
+    return _core_select_frontend(explicit, manifest_dir=DEFAULT_FRONTEND_DIR)
 
 
 def pulse(session, frontend):
@@ -81,16 +61,6 @@ class SuiteHandler(_DaemonRequestHandler):
                 with self._ctx.chat_lock:
                     self._send_json(200, pulse(self._ctx.session, self._ctx.frontend))
             return
-        reserved = (path.startswith(('/api/', '/v1/')) or path in
-                    ('/health', '/state', '/events', '/chat', '/sleep', '/mcp', '/ui', '/v1'))
-        if self._ctx.frontend['mode'] == 'external' and not reserved:
-            target = static_file(Path(self._ctx.frontend['directory']), self.path)
-            if target is None:
-                self._send_json(403, {'error': 'unsafe_or_missing_static_file'})
-            else:
-                self._send_bytes(200, target.read_bytes(),
-                                 mimetypes.guess_type(target.name)[0] or 'application/octet-stream')
-            return
         super().do_GET()
 
     def do_POST(self):
@@ -103,8 +73,8 @@ class SuiteHandler(_DaemonRequestHandler):
 
 
 class SuiteDaemon(DaemonServer):
-    def _write_endpoint_file(self):
-        # Original start() invokes this before the serving thread starts.
-        self._httpd.RequestHandlerClass = SuiteHandler
-        self._httpd.daemon_threads = False
-        return super()._write_endpoint_file()
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault('handler_cls', SuiteHandler)
+        kwargs.setdefault('daemon_threads', False)
+        kwargs.setdefault('frontend_manifest_dir', DEFAULT_FRONTEND_DIR)
+        super().__init__(*args, **kwargs)

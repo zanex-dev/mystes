@@ -113,6 +113,29 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(state['frontend']['mode'], 'external')
         self.assertEqual(self.request(state, '/')[1], b'EXTERNAL_SENTINEL')
         self.assertEqual(self.request(state, '/asset.css')[1], b'body{}')
+        from shinobu_core.ui.web_console import render_console_html
+        self.assertEqual(self.request(state, '/ui')[1].decode(), render_console_html())
+        self.assertEqual(self.request(state, '/asset.css', 'HEAD', auth=False), (200, b''))
+        self.assertEqual(self.request(state, '/health', 'HEAD', auth=False), (405, b''))
+        for byte_range, code, content_range, body in (
+                ('bytes=0-3', 206, 'bytes 0-3/6', b'body'),
+                ('bytes=6-', 416, 'bytes */6', b'')):
+            with self.subTest(byte_range=byte_range), closing(
+                    http.client.HTTPConnection(state['host'], state['port'], timeout=10)) as conn:
+                conn.request('GET', '/asset.css', headers={'Range': byte_range})
+                response = conn.getresponse()
+                self.assertEqual(response.status, code)
+                self.assertEqual(response.getheader('Content-Range'), content_range)
+                self.assertEqual(response.getheader('Content-Type'), 'text/css; charset=utf-8')
+                self.assertEqual(response.read(), body)
+        compat_code, compat_body = self.request(state, '/api/compat')
+        self.assertEqual(compat_code, 200)
+        compat = json.loads(compat_body)
+        self.assertTrue({'openai_base_url', 'model', 'api_key', 'events_url', 'bubble_url',
+                         'mcp_config_exists', 'mcp_config_path', 'frontends'} <= compat.keys())
+        self.assertEqual(compat['avatar_url'], state['url'] + '/api/avatar')
+        self.assertEqual(compat['tts_url'], state['url'] + '/api/tts')
+        self.assertEqual(compat['frontend']['mode'], 'external')
         for path in ('/../secret.txt', '/%2e%2e/secret.txt', '/%252e%252e/secret.txt',
                      '/..%5csecret.txt', '/C:/secret.txt', '/%2f%2fhost/secret.txt'):
             with self.subTest(path=path):
@@ -124,7 +147,6 @@ class SuiteTests(unittest.TestCase):
         state = self.start(env=env)
         self.assertEqual(state['frontend']['mode'], 'builtin')
         self.assertIn('missing', state['frontend']['reason'])
-        from shinobu_core.ui.web_console import render_console_html
         self.assertEqual(self.request(state, '/')[1].decode(), render_console_html())
 
     def test_host_and_single_writer_rejections(self):
@@ -170,6 +192,13 @@ class SuiteTests(unittest.TestCase):
         # Use an in-memory resolved link when Windows does not grant symlink creation.
         with patch.object(Path, 'resolve', return_value=second / 'index.html'):
             self.assertIsNone(static_file(first, '/link.html'))
+
+    def test_native_frontend_slot_reuse(self):
+        from shinobu_suite import runtime
+        from shinobu_core.ui import frontend_slot
+        self.assertNotIn('_write_endpoint_file', runtime.SuiteDaemon.__dict__)
+        self.assertIs(runtime.static_file, frontend_slot.static_file)
+        self.assertNotIn('do_HEAD', runtime.SuiteHandler.__dict__)
 
     def test_status_tolerates_transient_empty_lock_and_access_denied_pid(self):
         from shinobu_suite.process import initialize, pid_alive, status
@@ -236,7 +265,9 @@ class SuiteTests(unittest.TestCase):
                              'zanex-dev/mystes', 'Mode A', 'Mode B', '/api/suite/pulse', 'SHINOBU_FRONTEND_DIR',
                              'single-writer', 'pid.lock', '1 MiB', '64 KiB', '0.25s', '60s',
                              'ACEROLA' + '_ORION_DISABLE_PLUGINS', 'SHINOBU_DISABLE_PLUGINS',
-                             'Filter / Denoiser'):
+                             'Filter / Denoiser',
+                             'https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md',
+                             'https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md'):
                     self.assertIn(term, text, (name, term))
                 for stale in ('../shinobu-public', '../acerola' + '-orion-public',
                               'zanex-dev/shinobu-suite', '禁止初始化', 'do not initialize', '本单未授权',
@@ -345,6 +376,24 @@ class SuiteTests(unittest.TestCase):
                     self.assertTrue(entered.is_set())
             finally:
                 daemon.stop()
+
+    def test_wheel_and_sdist_include_docs_and_frontend(self):
+        import tarfile
+        import zipfile
+        import suite_build
+        required = {'LICENSE', 'README.md', 'README_ZH.md', 'JOINT_PROTOCOL.md', 'JOINT_PROTOCOL_ZH.md'}
+        required.update(path.relative_to(ROOT).as_posix()
+                        for path in (ROOT / 'frontend').rglob('*') if path.is_file())
+        dist = self.base / 'dist'
+        dist.mkdir()
+        wheel_name = suite_build.build_wheel(dist)
+        sdist_name = suite_build.build_sdist(dist)
+        self.assertEqual(wheel_name, suite_build.STEM + '-py3-none-any.whl')
+        with zipfile.ZipFile(dist / wheel_name) as archive:
+            self.assertFalse(required - set(archive.namelist()), 'wheel missing required files')
+        with tarfile.open(dist / sdist_name, 'r:gz') as archive:
+            names = {name.removeprefix(suite_build.STEM + '/') for name in archive.getnames()}
+            self.assertFalse(required - names, 'sdist missing required files')
 
     def test_sibling_discovery_supports_public_github_repo_names_and_guides(self):
         import tarfile

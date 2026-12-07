@@ -38,9 +38,9 @@ def serve(args, home):
             stream.flush()
         cleanup.callback((runtime / 'state.json').unlink, missing_ok=True)
         session = cleanup.enter_context(quad_fusion.open_quad_fusion(home))
-        daemon = SuiteDaemon(session.orchestrator, PetStateMachine(), port=args.port, home=home / 'shinobu')
+        daemon = SuiteDaemon(session.orchestrator, PetStateMachine(), port=args.port, home=home / 'shinobu',
+                             frontend=select_frontend(args.frontend_dir))
         daemon.session = session
-        daemon.frontend = select_frontend(args.frontend_dir)
         daemon.stop_event = threading.Event()
         cleanup.callback(daemon.stop)
         if threading.current_thread() is threading.main_thread():

@@ -135,27 +135,30 @@ python -B -m pip install --no-deps --no-build-isolation -e ./shinobu -e ./reiji-
 
 ## 5. 30 秒换皮肤：挂载自定义前端（`JP-9` 插槽）
 
-想给忍野忍换上自己的网页前端，**不需要改一行内核代码**。准备一个目录（里面至少放一个 `index.html`；可选放 `manifest.json`）：
+现在单装 **Shinobu** 和四核合体 **Mystes** 共用同一套原生换壳机制：**一套兼容前端，两边通用，不用改内核代码**。找到直接装着 `index.html` 的文件夹（常叫 `dist`），让后台打开它，不要双击网页文件。下面三种零代码方式任选一种：
 
-```json
-{
-  "schema_version": 1,
-  "active": true,
-  "entry": "index.html",
-  "title": "My Custom Shinobu UI"
-}
-```
-
-启动时直接挂上目录即可：
+1. **这次先试一下**：启动时带上 `--frontend-dir`，不需要清单文件。
 
 ```powershell
 python -B -m shinobu_suite start --home ./.suite-home --port 18790 --frontend-dir /path/to/my-frontend --json
 ```
 
-也可以直接设置环境变量 `SHINOBU_FRONTEND_DIR=/path/to/my-frontend`。
-- **拿四核心跳**：带着 `.suite-home/shinobu/runtime/endpoint.json` 里的 `token` 请求 `GET /api/suite/pulse`（只读零写入）。
-- **不怕挂炸**：如果目录删了、填错了或 `manifest.json` 没开 `"active": true`，Mystes 会自动无损回退到 Shinobu 内建页面。
-- **前端路由与安全边界细则**：见 [`JOINT_PROTOCOL_ZH.md` — JP-9](JOINT_PROTOCOL_ZH.md#jp-9-外置前端插槽协议)。
+2. **这个终端以后都用它**：设置环境变量，也不需要清单文件。
+
+```powershell
+$env:SHINOBU_FRONTEND_DIR = '/path/to/my-frontend'
+python -B -m shinobu_suite start --home ./.suite-home --port 18790 --json
+```
+
+3. **保存为默认皮肤**：将可直接使用的前端文件放进本仓 `frontend/`，把 [`frontend/manifest.json`](frontend/manifest.json) 的 `"active"` 改成 `true`，正常启动即可；改回 `false` 就关闭。单装 Shinobu 的默认文件夹在 `<SHINOBU_HOME>/frontend/`，使用其中的 `manifest.json`；命令行参数和环境变量两边完全通用。
+
+优先级是 **参数 > 环境变量 > 默认清单 > 内建页面**。换目录前先执行 `python -B -m shinobu_suite stop --home ./.suite-home --json`，再重新启动。入口缺失/不安全，或默认清单缺失、损坏、未开启时，都会自动回到内建页面。随时访问 **[http://127.0.0.1:18790/ui](http://127.0.0.1:18790/ui)** 就能秒回内置保底界面（改过端口就用实际端口）。
+
+把下面这句话直接复制给任意 AI 编程助手，替换方括号里的愿望：
+
+> 请先读上游 Shinobu 的 FRONTEND_PROTOCOL_ZH.md 和 Mystes 的 JOINT_PROTOCOL_ZH.md 第 JP-9 节，按[我想要的外观]在独立前端目录换壳或二改，保留鉴权、令牌清洗、SSE 与双通道取消，兼容单核脉搏 404 和可选服务 503 降级，不动冻结 L0 与后端记忆，不堆监控面板，并实测挂载和 /ui 保底入口。
+
+自己看上游[30 秒换壳指南](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_GUIDE_ZH.md)，或让 AI 读完整[前端 Harness 协议](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md)；四核增量见 [JP-9](JOINT_PROTOCOL_ZH.md#jp-9-外置前端插槽协议)。可选四核心跳 `GET /api/suite/pulse` 使用 `.suite-home/shinobu/runtime/endpoint.json` 中的令牌进行 Bearer 鉴权、只读零写入；兼容前端在单核返回 `404` 时自动隐藏它即可。
 
 ---
 
@@ -178,5 +181,5 @@ Mystes 本体零强绑以下仓库，需要时按各自说明独立叠加即可�
 | `doctor` 里某个核显示 `"importable": false` | 没克隆全 4 个同级仓，或没装进当前 Python 环境 | 确认 4 个文件夹和 `mystes` 在同一级，且用的是同一个 Python 3.15 |
 | 启动报 `single-writer PID lock already exists` | 后台已经跑着一个，或上次异常断电留下旧锁 | 先跑一次 `python -B -m shinobu_suite stop --home ./.suite-home --json` 优雅停机/清旧锁，再 `start` |
 | 报 `database is locked` | Mode A 的 MCP 客户端和 Mode B 的守护进程指向了同一个目录 | 给 Mode A 和 Mode B 分别换不同的数据目录 |
-| 挂了 `--frontend-dir` 却还是内建页面，或静态资源 `403` | `manifest.json` 缺 `"active": true`，或路径含软链越界 / `..` | 检查 `doctor --json` 的 `frontend.reason` 字段，确保静态资源全部在前端目录内部 |
+| 自定义前端回退内建页面，或静态资源 `403` | `index.html` 缺失/不安全、资源路径越界，或默认清单未开启/损坏 | 检查 `doctor --json` 的 `frontend.reason`，确保资源均在所选目录内部；参数/环境变量来源无需激活清单 |
 | `doctor` 返回 `"pollution": [...]` | 仓库目录里放进了临时脏文件或敏感本机路径 | 删除或移走列出的文件，再复跑 `doctor`；详细合规测试见 [`README_ZH.md`](README_ZH.md#一键合规自证) |

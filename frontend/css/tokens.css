@@ -1,0 +1,243 @@
+/* ==========================================================================
+   1. DESIGN TOKENS · 4 出厂校色预设（92 底色 : 6 硬反差 : 2 撞色 · WCAG 实测达标）
+   ========================================================================== */
+:root {
+  --font-sans: "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+  --heading-font: var(--font-sans);
+
+  /* 空间尺寸：左侧 56px 硬切操作轨 + 偏左纯净对话 + 右侧桌宠舞台 */
+  --rail-w: 56px;
+  --stage-w: clamp(300px, 37vw, 540px);
+  --drawer-w: 344px;
+  --cut-sm: 8px;
+  --cut-md: 14px;
+  --cut-lg: 22px;
+  --radius: 0px;
+  --t-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  --t-med: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 预设 1（默认）：护眼深苔战术 moss-tactical */
+[data-preset="moss-tactical"] {
+  --bg: #222A25;
+  --surface: #2C3630;
+  --elevated: #344039;
+  --user-msg: #202823;
+  --text: #ECEAE2;
+  --muted: #B0BBB3;
+  --grid: #3B4740;
+  --control-border: #7B8D82;
+  --accent: #EAB338;
+  --on-accent: #141715;
+  --accent-text: #F2C14E;
+  --danger: #E85D68;
+  --on-danger: #141715;
+  --danger-text: #F48A92;
+  /* 6% 硬反差实体块 & 几何切面多层微色差 */
+  --ink: #131815;
+  --on-ink: #ECEAE2;
+  --ink-alt: #E5E3DA;
+  --on-ink-alt: #131815;
+  --facet-1: #26302A;
+  --facet-2: #1C231F;
+  --facet-3: #334038;
+  --facet-line: rgba(236, 234, 226, 0.14);
+  --facet-watermark: rgba(236, 234, 226, 0.045);
+  --cut-sm: 8px;
+  --cut-md: 14px;
+  --cut-lg: 22px;
+  --radius: 0px;
+  --heading-font: var(--font-sans);
+}
+
+/* 预设 2：终末地冷图纸白 endfield-paper */
+[data-preset="endfield-paper"] {
+  --bg: #E6EAE7;
+  --surface: #F5F6F4;
+  --elevated: #FFFFFF;
+  --user-msg: #E3E7E4;
+  --text: #141716;
+  --muted: #505854;
+  --grid: #D2D8D4;
+  --control-border: #727B76;
+  --accent: #E5A924;
+  --on-accent: #111312;
+  --accent-text: #8C5B00;
+  --danger: #C42434;
+  --on-danger: #FFFFFF;
+  --danger-text: #B51F2E;
+  --ink: #141716;
+  --on-ink: #F5F6F4;
+  --ink-alt: #252B28;
+  --on-ink-alt: #F5F6F4;
+  --facet-1: #ECEFE9;
+  --facet-2: #DDE2DF;
+  --facet-3: #CFD6D2;
+  --facet-line: rgba(20, 23, 22, 0.14);
+  --facet-watermark: rgba(20, 23, 22, 0.055);
+  --cut-sm: 8px;
+  --cut-md: 15px;
+  --cut-lg: 24px;
+  --radius: 0px;
+  --heading-font: var(--font-sans);
+}
+
+/* 预设 3：莫奈亚麻手账 monet-linen */
+[data-preset="monet-linen"] {
+  --bg: #EFE9DD;
+  --surface: #FCF9F2;
+  --elevated: #FFFFFF;
+  --user-msg: #EDE6D8;
+  --text: #252925;
+  --muted: #5A6158;
+  --grid: #DFD9CB;
+  --control-border: #7A8076;
+  --accent: #425A48;
+  --on-accent: #FAF7F0;
+  --accent-text: #394F3F;
+  --danger: #943F34;
+  --on-danger: #FAF7F0;
+  --danger-text: #8A392F;
+  --ink: #27322A;
+  --on-ink: #FAF7F0;
+  --ink-alt: #DCD3C1;
+  --on-ink-alt: #252925;
+  --facet-1: #F5EFE3;
+  --facet-2: #E8DFCE;
+  --facet-3: #DED4BF;
+  --facet-line: rgba(37, 41, 37, 0.12);
+  --facet-watermark: rgba(66, 90, 72, 0.06);
+  --cut-sm: 0px;
+  --cut-md: 0px;
+  --cut-lg: 0px;
+  --radius: 6px;
+  --heading-font: var(--font-serif);
+}
+
+/* 预设 4：绯影舞台 phantom-crimson */
+[data-preset="phantom-crimson"] {
+  --bg: #0B0C0F;
+  --surface: #14161B;
+  --elevated: #1D2028;
+  --user-msg: #1B1D24;
+  --text: #F2EFE9;
+  --muted: #A8ACB6;
+  --grid: #242833;
+  --control-border: #666E7D;
+  --accent: #CC2236;
+  --on-accent: #FFFFFF;
+  --accent-text: #F55B6A;
+  --danger: #F2B830;
+  --on-danger: #111215;
+  --danger-text: #F5C44C;
+  --ink: #F2EFE9;
+  --on-ink: #0D0E11;
+  --ink-alt: #08090B;
+  --on-ink-alt: #F2EFE9;
+  --facet-1: #181B22;
+  --facet-2: #0F1116;
+  --facet-3: #222631;
+  --facet-line: rgba(242, 239, 233, 0.16);
+  --facet-watermark: rgba(204, 34, 54, 0.09);
+  --cut-sm: 10px;
+  --cut-md: 16px;
+  --cut-lg: 26px;
+  --radius: 0px;
+  --heading-font: var(--font-mono);
+}
+
+/* ==========================================================================
+   2. RESET, ACCESSIBILITY & THIN SCROLLBARS
+   ========================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+a {
+  color: var(--accent-text);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 极细低调滚动条 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--grid) transparent;
+}
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--grid);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--control-border);
+}
+
+/* 静谧开关与系统降动效强约束 */
+[data-quiet="true"] *,
+[data-quiet="true"] *::before,
+[data-quiet="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* 切角工具类（莫奈亚麻手账自动退回柔和微圆角） */
+.chamfer-sm {
+  border-radius: var(--radius);
+  clip-path: polygon(0 0, calc(100% - var(--cut-sm)) 0, 100% var(--cut-sm), 100% 100%, 0 100%);
+}
+.chamfer-md {
+  border-radius: var(--radius);
+  clip-path: polygon(0 0, calc(100% - var(--cut-md)) 0, 100% var(--cut-md), 100% 100%, 0 100%);
+}
+.chamfer-diag {
+  border-radius: var(--radius);
+  clip-path: polygon(0 0, calc(100% - var(--cut-md)) 0, 100% var(--cut-md), 100% 100%, var(--cut-md) 100%, 0 calc(100% - var(--cut-md)));
+}
+[data-preset="monet-linen"] .chamfer-sm,
+[data-preset="monet-linen"] .chamfer-md,
+[data-preset="monet-linen"] .chamfer-diag {
+  clip-path: none;
+}

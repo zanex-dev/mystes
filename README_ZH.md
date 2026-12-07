@@ -48,7 +48,7 @@
 
 | 微内核仓库 | 基线版本 | 核心职责 | 单核权威契约 |
 | :--- | :---: | :--- | :--- |
-| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu)（`shinobu-core`） | `1.5.0` | 宿主编排、冻结 L0 前缀、尾部追加记忆、HTTP/SSE | [`PROTOCOL_ZH.md`](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL_ZH.md) |
+| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu)（`shinobu-core`） | `1.5.0` | 宿主编排、冻结 L0 前缀、尾部追加记忆、HTTP/SSE、原生前端插槽 | [`PROTOCOL_ZH.md`](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL_ZH.md) · [`FRONTEND_PROTOCOL_ZH.md`](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md) · [`FRONTEND_GUIDE_ZH.md`](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_GUIDE_ZH.md) |
 | [`zanex-dev/reiji-maigo`](https://github.com/zanex-dev/reiji-maigo) | `0.4.0` | 双层工作记忆、双时态卡片、无损证据与三蜂整理 | [`PROTOCOL_ZH.md`](https://github.com/zanex-dev/reiji-maigo/blob/main/PROTOCOL_ZH.md) |
 | [`zanex-dev/rasen-fuukin`](https://github.com/zanex-dev/rasen-fuukin) | `0.7.0` | 前瞻意图滚筒、封绝只读沙箱、VoI 耳语门控 | [`PROTOCOL_ZH.md`](https://github.com/zanex-dev/rasen-fuukin/blob/main/PROTOCOL_ZH.md) |
 | [`zanex-dev/jizaihou`](https://github.com/zanex-dev/jizaihou) | `0.9.0` | 四级受控执行瀑布流、JRP/1.1 状态槽与 0-Token 信号 | [`PROTOCOL_ZH.md`](https://github.com/zanex-dev/jizaihou/blob/main/PROTOCOL_ZH.md) |
@@ -87,13 +87,14 @@ python -B -m shinobu_suite stop --home .\.suite-home --json
 
 ### 外置前端插槽（`JP-9`）
 
-合体仓为自定义伴侣前端预留了独立的零侵入静态托管插槽，启动时按以下优先级选择：
+Mystes 直接复用 `shinobu-core` 原生 `shinobu_core.ui.frontend_slot` 与 `DaemonServer`，一套兼容伴侣前端可同时用于单装 Shinobu 和四核合体。共用机制由上游[前端 Harness 协议](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md)与[30 秒换壳指南](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_GUIDE_ZH.md)定义，启动时按以下优先级选择：
+
 1. 命令行 `--frontend-dir <DIR>`
 2. 环境变量 `SHINOBU_FRONTEND_DIR`
 3. 随包 [`frontend/manifest.json`](frontend/manifest.json)（需显式 `"active": true`，默认关闭）
-4. 缺失或未激活时自动无损回退至 Shinobu 内建控制台（`render_console_html()`）
+4. 未激活、缺失、损坏或不安全时自动回退至 Shinobu 内建控制台（`render_console_html()`）
 
-保留路由清单、静态路径穿越 `403` 防护与零写入 `/api/suite/pulse` 字段契约详见 [`JOINT_PROTOCOL_ZH.md` — JP-9](JOINT_PROTOCOL_ZH.md#jp-9-外置前端插槽协议)。
+`/ui` 永久保留为内置控制台兜底；静态穿越 `403` 防护、Windows 安全 MIME、`HEAD` 与单区间 `206` / `416` 均直接继承单核实现。本仓的前端增量仅为随包 [`frontend/manifest.json`](frontend/manifest.json) 入口与 Bearer 鉴权、零写入只读 `GET /api/suite/pulse`；兼容前端在单核返回 `404` 时隐藏该可选视图。套件契约详见 [`JOINT_PROTOCOL_ZH.md` — JP-9](JOINT_PROTOCOL_ZH.md#jp-9-外置前端插槽协议)。
 
 ---
 

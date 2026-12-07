@@ -135,27 +135,30 @@ Replace `<SHINOBU_HOME>`, `<REIJI_MAIGO_HOME>`, `<RASEN_FUUKIN_HOME>`, and `<JIZ
 
 ## 5. 30-Second Custom Frontend Slot (`JP-9`)
 
-You can plug in your own companion web UI **without editing any microkernel**. Put at least an `index.html` (and optionally a `manifest.json`) in a directory:
+Standalone **Shinobu** and four-kernel **Mystes** now share the same native shell mechanism: one compatible frontend folder works with both, without editing kernel code. Use the folder directly containing `index.html` (often called `dist`); let the daemon serve it instead of double-clicking the file. Choose one of three zero-code switches:
 
-```json
-{
-  "schema_version": 1,
-  "active": true,
-  "entry": "index.html",
-  "title": "My Custom Shinobu UI"
-}
-```
-
-Pass the folder when starting Mystes:
+1. **Try a folder for this launch** with `--frontend-dir` (no manifest needed):
 
 ```powershell
 python -B -m shinobu_suite start --home ./.suite-home --port 18790 --frontend-dir /path/to/my-frontend --json
 ```
 
-Or export `SHINOBU_FRONTEND_DIR=/path/to/my-frontend`.
-- **Read four-kernel heartbeat**: call `GET /api/suite/pulse` with the Bearer token from `.suite-home/shinobu/runtime/endpoint.json` (read-only, zero writes).
-- **Safe fallback**: if the folder is missing, invalid, or `"active"` is not `true`, Mystes automatically falls back to Shinobu's built-in console.
-- **Full slot rules**: see [`JOINT_PROTOCOL.md` — JP-9](JOINT_PROTOCOL.md#jp-9-external-frontend-slot-protocol).
+2. **Use a folder for this terminal** with the environment variable (no manifest needed):
+
+```powershell
+$env:SHINOBU_FRONTEND_DIR = '/path/to/my-frontend'
+python -B -m shinobu_suite start --home ./.suite-home --port 18790 --json
+```
+
+3. **Keep a saved shell**: put the ready-to-use files in this repository's `frontend/` directory, set `"active": true` in [`frontend/manifest.json`](frontend/manifest.json), and start normally. Set it back to `false` to disable the saved shell. Standalone Shinobu uses `<SHINOBU_HOME>/frontend/manifest.json` for its saved folder; the flag and environment variable work on both hosts.
+
+Priority is **flag > environment > saved manifest > built-in**. Stop the existing daemon with `python -B -m shinobu_suite stop --home ./.suite-home --json`, then restart to change the selected folder. A missing/unsafe entry or missing/damaged/inactive saved manifest safely falls back to the built-in page. At any time visit **[http://127.0.0.1:18790/ui](http://127.0.0.1:18790/ui)** for the built-in emergency console (use your actual port if different).
+
+Copy this request to any AI coding assistant, replacing the bracketed wishes:
+
+> Read upstream Shinobu's FRONTEND_PROTOCOL.md and Mystes JOINT_PROTOCOL.md JP-9, then build or modify a separate frontend folder for [my desired look]; preserve authentication, token cleanup, SSE and two-channel cancellation, gracefully handle standalone pulse 404 and optional service 503, keep frozen L0 and backend memory intact, and verify mounting plus /ui fallback without adding monitoring panels.
+
+Start with the upstream [30-second frontend guide](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_GUIDE.md) or give the AI the full [Frontend Harness Protocol](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md). Suite-specific rules remain in [JP-9](JOINT_PROTOCOL.md#jp-9-external-frontend-slot-protocol). The optional four-kernel heartbeat is Bearer-authenticated `GET /api/suite/pulse` using the token from `.suite-home/shinobu/runtime/endpoint.json`, read-only with zero writes; a compatible frontend hides it on standalone `404`.
 
 ---
 
@@ -178,5 +181,5 @@ Mystes runs at full strength without these, and you can layer any of them indepe
 | `doctor` reports `"importable": false` for a core | Missing sibling folder or wrong Python interpreter | Verify all 4 repos sit beside `mystes/` and run with the same Python 3.15 |
 | `single-writer PID lock already exists` | Daemon is already running or left a stale lock | Run `python -B -m shinobu_suite stop --home ./.suite-home --json`, then `start` again |
 | `database is locked` | Mode A MCP servers and Mode B daemon share one home | Give Mode A and Mode B separate data directories |
-| Custom frontend fell back to built-in UI or returns `403` | `manifest.json` lacks `"active": true`, or path escapes via symlink/`..` | Check `frontend.reason` in `doctor --json` and keep all assets inside `--frontend-dir` |
+| Custom frontend fell back to built-in UI or returns `403` | Missing/unsafe `index.html`, escaping asset path, or inactive/invalid saved manifest | Check `frontend.reason` in `doctor --json`; keep assets inside the selected folder. Flag/environment sources need no active manifest |
 | `doctor` reports non-empty `"pollution"` | Scratch files or hardcoded host paths inside repo | Remove the flagged paths and re-run `doctor`; see [`README.md`](README.md#conformance-verification) |

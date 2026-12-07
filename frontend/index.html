@@ -1,3 +1,327 @@
-<!doctype html>
-<html lang="en"><meta charset="utf-8"><title>Shinobu frontend slot</title>
-<body><h1>Shinobu frontend slot</h1><p>Replace this page to use an external frontend.</p></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN" data-preset="moss-tactical" data-facet="endfield" data-quiet="false" data-pet-guide="false" data-stage-breath="true" data-stage-grid="true" data-stage-stamp="true" data-bot-state="idle">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHINOBU // Mystes Studio</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23131815'/%3E%3Cpolygon points='32,18 32,32 18,32' fill='%23EAB338'/%3E%3Crect x='7' y='7' width='12' height='12' fill='none' stroke='%23ECEAE2' stroke-width='2.4'/%3E%3Crect x='11' y='11' width='4' height='4' fill='%23EAB338'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./css/tokens.css">
+<link rel="stylesheet" href="./css/layout.css">
+<link rel="stylesheet" href="./css/components.css">
+</head>
+<body>
+
+<div class="top-pulse-line" id="topPulseLine" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="app">
+  <!-- 左侧 56px 硬切操作轨（一级主视图 + 二级菜单触发器） -->
+  <nav class="rail" aria-label="主导航与二级菜单">
+    <div class="brand-badge" title="SHINOBU // Mystes Studio">
+      <div class="brand-mark">SH<small>SYS</small></div>
+    </div>
+
+    <div class="rail-group">
+      <button class="rail-btn active" data-view="chat" data-tip="01 对话" aria-label="对话" type="button">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/></svg>
+        <span class="rail-num">01</span>
+      </button>
+      <button class="rail-btn" data-view="notebook" data-tip="02 手账 · Soul / 记忆" aria-label="手账" type="button">
+        <svg viewBox="0 0 24 24"><path d="M6 3h11l3 3v15H6V3z"/><path d="M10 9h6M10 13h6M10 17h4"/></svg>
+        <span class="rail-num">02</span>
+      </button>
+      <button class="rail-btn" data-view="intel" data-tip="03 简报 · 增量动态" aria-label="简报" type="button">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/><rect x="17" y="10" width="3" height="3"/></svg>
+        <span class="rail-num">03</span>
+      </button>
+    </div>
+
+    <div class="rail-sep"></div>
+
+    <div class="rail-group">
+      <button class="rail-btn" data-drawer="episodes" data-tip="剧集与睡眠归档" aria-label="剧集与归档" type="button">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16v4H4zM4 14h16v4H4z"/></svg>
+        <span class="rail-num">EP</span>
+      </button>
+      <button class="rail-btn" data-drawer="workshop" data-tip="四核脉搏与工坊" aria-label="四核脉搏与工坊" id="workshopRailBtn" type="button">
+        <div class="core-matrix" id="coreMatrix" aria-hidden="true">
+          <span class="core-dot" data-core="shinobu"></span>
+          <span class="core-dot" data-core="reiji"></span>
+          <span class="core-dot" data-core="rasen"></span>
+          <span class="core-dot" data-core="jizai"></span>
+        </div>
+        <span class="rail-num">4C</span>
+        <span class="rail-badge" id="railApprovalBadge">0</span>
+      </button>
+    </div>
+
+    <div class="rail-spacer"></div>
+
+    <div class="rail-group">
+      <button class="rail-btn" data-drawer="appearance" data-tip="配色 · 几何切面 · 舞台设置" aria-label="视觉与舞台" type="button">
+        <span class="preset-mini-swatch" aria-hidden="true"></span>
+        <span class="rail-num">UI</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 滑出式二级菜单抽屉（默认完全收起） -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="二级菜单">
+    <div class="drawer-head">
+      <div class="drawer-title-wrap">
+        <span class="drawer-kicker" id="drawerKicker">SUBMENU</span>
+        <span class="drawer-title" id="drawerTitle">二级菜单</span>
+      </div>
+      <button class="drawer-close" id="drawerClose" aria-label="关闭二级菜单" type="button">
+        <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" fill="none" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- 偏左纯净主工作区 -->
+  <main class="main-col">
+    <header class="slim-bar">
+      <div class="slim-left">
+        <span class="ep-pill" id="slimEp">EP-INIT</span>
+        <span class="ep-pill-accent" aria-hidden="true"></span>
+        <span class="state-glyph" id="stateGlyph" aria-hidden="true"></span>
+        <span class="presence-text" id="presenceText"><b>在场待命</b> · 语气平静</span>
+      </div>
+      <div class="slim-right">
+        <span class="sse-status-chip" id="sseStatusChip">SSE</span>
+        <span class="single-core-chip" id="singleCoreChip">SINGLE-CORE</span>
+        <button class="approval-chip hidden" id="topApprovalChip" type="button">0 待审批</button>
+      </div>
+    </header>
+
+    <!-- 视图 01：对话 -->
+    <section class="view-pane active" id="view-chat" aria-label="对话">
+      <div class="readonly-banner" id="readonlyBanner">
+        <span id="readonlyText">正在只读回看历史剧集</span>
+        <button class="ui-btn sm primary chamfer-sm" id="backActiveEpBtn" type="button">返回当前剧集</button>
+      </div>
+      <div class="bubble-banner" id="bubbleBanner" role="status" aria-live="polite">
+        <div><span class="bubble-src" id="bubbleSrc">EVENT</span><span id="bubbleText"></span></div>
+        <button class="ui-btn sm" id="bubbleDismissBtn" type="button">收起</button>
+      </div>
+      <div class="chat-scroll" id="chatScroll">
+        <div class="chat-inner" id="chatInner"></div>
+      </div>
+      <div class="composer-wrap">
+        <div class="composer-shell chamfer-diag">
+          <div class="composer-box chamfer-diag">
+            <textarea class="composer-input" id="composerInput" rows="1" placeholder="说点什么……（Enter 发送，Shift+Enter 换行）"></textarea>
+            <div class="composer-foot">
+              <div class="composer-hint">
+                <span id="composerStateLabel">STATE: idle · calm</span>
+              </div>
+              <button class="composer-send" id="sendBtn" type="button">
+                <span id="sendBtnLabel">发送</span>
+                <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" fill="none" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 02：手账 -->
+    <section class="view-pane" id="view-notebook" aria-label="手账">
+      <div class="page-scroll">
+        <div class="page-inner">
+          <div class="page-head">
+            <div>
+              <div class="page-kicker">02 // NOTEBOOK &amp; SOUL</div>
+              <h1 class="page-h1">手账与记忆档案</h1>
+            </div>
+            <div class="head-actions">
+              <button class="ui-btn chamfer-sm" id="reloadNotebookBtn" type="button">重新拉取</button>
+              <button class="ui-btn primary chamfer-sm" id="saveSoulBtn" type="button">保存当前文件</button>
+            </div>
+          </div>
+          <div class="soul-tabs" id="soulTabs"></div>
+          <textarea class="soul-editor" id="soulEditor" aria-label="Soul 文件编辑区"></textarea>
+
+          <!-- 长期记忆 Facts 与搜索/压缩 -->
+          <div class="notebook-section">
+            <div class="sec-label">
+              <span id="factsCountLabel">长期记忆 FACTS</span>
+              <div class="head-actions">
+                <button class="ui-btn sm" id="compactPreviewBtn" type="button">压缩预览</button>
+                <button class="ui-btn sm" id="compactApplyBtn" type="button" style="display:none;">应用压缩</button>
+              </div>
+            </div>
+            <div class="compact-preview" id="compactPreviewBox" style="display:none;"></div>
+            <form class="fact-form" id="factForm">
+              <input class="mini-input mono" id="factKeyInput" type="text" placeholder="键名 key" aria-label="记忆键名">
+              <input class="mini-input" id="factValInput" type="text" placeholder="记忆内容 value" aria-label="记忆内容">
+              <input class="mini-input mono" id="factConfInput" type="number" min="0" max="1" step="0.05" value="0.85" aria-label="置信度">
+              <button class="ui-btn primary chamfer-sm" type="submit">写入</button>
+            </form>
+            <div class="inline-field-row">
+              <input class="mini-input" id="memorySearchInput" type="search" placeholder="检索记忆与对话片段……" aria-label="检索记忆">
+              <button class="ui-btn sm chamfer-sm" id="memorySearchBtn" type="button">检索</button>
+              <button class="ui-btn sm" id="memorySearchClearBtn" type="button" style="display:none;">清除</button>
+            </div>
+            <div class="facts-grid" id="searchResultsGrid" style="display:none;"></div>
+            <div class="facts-grid" id="factsGrid"></div>
+          </div>
+
+          <!-- 日记档案 Journals -->
+          <div class="notebook-section">
+            <div class="sec-label"><span>归档日记 JOURNALS</span><strong id="journalCountLabel">0 篇</strong></div>
+            <div class="journal-split" id="journalSplit">
+              <div class="journal-list" id="journalList"></div>
+              <div class="journal-viewer msg-ai-body" id="journalViewer"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 03：简报 -->
+    <section class="view-pane" id="view-intel" aria-label="简报">
+      <div class="page-scroll">
+        <div class="page-inner">
+          <div class="page-head">
+            <div>
+              <div class="page-kicker" id="intelWatermark">03 // INTEL DIGEST</div>
+              <h1 class="page-h1">今日开发简报</h1>
+            </div>
+            <div class="head-actions">
+              <button class="ui-btn primary chamfer-sm" id="intelIncBtn" type="button">增量拉取</button>
+              <button class="ui-btn chamfer-sm" id="intelFullBtn" type="button">全量只读</button>
+            </div>
+          </div>
+          <div class="intel-list" id="intelList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 右侧 Live2D 桌宠专属留白舞台 × 4 套几何切面 -->
+  <aside class="pet-stage" aria-label="Live2D 桌宠几何舞台留白区">
+    <div class="stage-grid-bg" aria-hidden="true"></div>
+
+    <svg class="facet-svg" viewBox="0 0 460 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <pattern id="diagStripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="5" height="12" fill="var(--accent)"/>
+        </pattern>
+        <pattern id="diagStripesInk" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="4" height="10" fill="var(--ink)" opacity="0.22"/>
+        </pattern>
+      </defs>
+
+      <!-- 构图 A：终末地装甲斜切（Endfield Shard · 默认） -->
+      <g class="facet-layer f-endfield">
+        <polygon points="88,0 460,0 460,420 26,610 0,610 0,145" fill="var(--facet-1)"/>
+        <polygon points="460,395 460,800 105,800 220,515" fill="var(--facet-2)"/>
+        <polygon points="0,0 132,0 0,185" fill="var(--facet-3)" opacity="0.72"/>
+        <polygon points="292,0 460,0 460,152 346,152" fill="var(--ink)"/>
+        <polygon class="facet-accent-mark" points="266,0 286,0 340,152 320,152" fill="var(--accent)"/>
+        <polygon class="facet-accent-mark" points="346,162 460,162 460,176 352,176" fill="url(#diagStripes)"/>
+        <polyline points="24,185 88,92 268,92" fill="none" stroke="var(--facet-line)" stroke-width="1.2"/>
+        <line x1="26" y1="610" x2="460" y2="420" stroke="var(--facet-line)" stroke-width="1.5"/>
+        <line class="facet-breath-edge" x1="26" y1="610" x2="460" y2="420"/>
+        <polygon points="338,800 460,678 460,800" fill="var(--ink)" opacity="0.92"/>
+        <polygon class="facet-accent-mark" points="312,800 330,800 460,670 460,652" fill="var(--accent)"/>
+        <polygon points="56,690 360,690 385,710 36,710" fill="var(--facet-3)" opacity="0.55"/>
+        <rect class="facet-accent-mark" x="56" y="688" width="44" height="3" fill="var(--accent)"/>
+        <text x="36" y="340" font-family="var(--font-mono)" font-size="136" font-weight="800" fill="var(--facet-watermark)" letter-spacing="-6">01</text>
+      </g>
+
+      <!-- 构图 B：折纸棱镜叠层（Geometric Prism） -->
+      <g class="facet-layer f-prism">
+        <polygon points="0,70 460,0 460,330 0,530" fill="var(--facet-1)"/>
+        <polygon points="150,0 460,210 460,640 70,460" fill="var(--facet-3)" opacity="0.68"/>
+        <polygon points="0,490 310,635 160,800 0,800" fill="var(--facet-2)"/>
+        <polygon points="330,80 460,155 460,285 268,180" fill="var(--ink)"/>
+        <polygon class="facet-accent-mark" points="268,180 356,228 242,262" fill="var(--accent)"/>
+        <polygon points="28,672 128,708 66,734" fill="var(--ink)"/>
+        <polygon class="facet-accent-mark" points="128,708 164,720 112,732" fill="var(--accent)"/>
+        <line x1="0" y1="530" x2="460" y2="330" stroke="var(--facet-line)" stroke-width="1.4"/>
+        <line class="facet-breath-edge" x1="0" y1="530" x2="460" y2="330"/>
+        <line x1="150" y1="0" x2="460" y2="210" stroke="var(--facet-line)" stroke-width="1.2"/>
+        <line x1="268" y1="180" x2="26" y2="672" stroke="var(--facet-line)" stroke-dasharray="4 6" stroke-width="1"/>
+        <text x="24" y="255" font-family="var(--font-mono)" font-size="128" font-weight="800" fill="var(--facet-watermark)">PR</text>
+      </g>
+
+      <!-- 构图 C：绯影刀锋快切（Phantom Slash） -->
+      <g class="facet-layer f-slash">
+        <polygon points="0,120 460,0 460,540 0,680" fill="var(--facet-2)"/>
+        <polygon points="0,248 460,96 460,192 0,344" fill="var(--ink)"/>
+        <polygon class="facet-accent-mark" points="0,348 460,196 460,224 0,376" fill="var(--accent)"/>
+        <line class="facet-breath-edge" x1="0" y1="348" x2="460" y2="196"/>
+        <polygon points="80,586 460,458 460,470 80,598" fill="var(--danger)"/>
+        <polygon points="0,636 168,580 120,692 0,726" fill="var(--facet-3)" opacity="0.72"/>
+        <polygon class="facet-accent-mark" points="0,618 128,576 116,592 0,630" fill="url(#diagStripes)"/>
+        <polygon points="0,0 230,0 0,88" fill="url(#diagStripesInk)"/>
+        <text x="18" y="545" font-family="var(--font-mono)" font-size="112" font-weight="900" fill="var(--facet-watermark)" transform="rotate(-17 18 545)">SLASH</text>
+      </g>
+
+      <!-- 构图 D：极简折纸画框（Zen Origami） -->
+      <g class="facet-layer f-origami">
+        <polygon points="36,74 368,74 424,130 424,722 36,722" fill="var(--facet-1)" stroke="var(--facet-line)" stroke-width="1.2"/>
+        <polygon points="368,74 368,130 424,130" fill="var(--facet-3)" stroke="var(--facet-line)" stroke-width="1"/>
+        <polygon points="74,74 96,74 96,178 85,164 74,178" fill="var(--ink)"/>
+        <rect class="facet-accent-mark" x="352" y="646" width="38" height="38" fill="var(--accent)"/>
+        <rect x="360" y="654" width="22" height="22" fill="none" stroke="var(--on-accent)" stroke-width="1.5"/>
+        <line x1="68" y1="684" x2="334" y2="684" stroke="var(--facet-line)" stroke-width="1.2"/>
+        <line class="facet-breath-edge" x1="68" y1="684" x2="334" y2="684"/>
+      </g>
+    </svg>
+
+    <div class="stage-top-meta">
+      <div class="stage-index-block">
+        <span class="stage-tag"><i></i><span id="stageFacetLabel">ENDFIELD SHARD</span></span>
+        <span class="stage-subcoord" id="stageCoord">STAGE.R // LIVE2D BREATHING ZONE</span>
+      </div>
+    </div>
+    <div class="stage-vertical-code" id="stageVertical">SHINOBU // EP-INIT</div>
+
+    <div class="pet-guide-box" aria-hidden="true">
+      <span class="pet-guide-label">LIVE2D SAFE STAGE</span>
+      <span class="pet-guide-sub">桌宠站位呼吸区 · 零遮挡左侧对话与输入托盘</span>
+    </div>
+
+    <div class="stage-foot">
+      <div class="stage-pedestal-line" aria-hidden="true">
+        <span class="p-wave p-wedge"><i></i><i></i><i></i><i></i></span>
+        <span class="p-bar"></span>
+        <span class="p-txt stage-stamp" id="stageStampText">IDLE // MYSTES</span>
+      </div>
+      <div class="stage-switcher">
+        <span class="stage-mood-line">几何切面 <strong id="stageMoodMini">A · 装甲斜切</strong></span>
+        <div class="facet-pills" role="group" aria-label="快速切换几何切面">
+          <button class="facet-pill active" data-facet-btn="endfield" type="button" title="终末地装甲斜切">A</button>
+          <button class="facet-pill" data-facet-btn="prism" type="button" title="折纸棱镜叠层">B</button>
+          <button class="facet-pill" data-facet-btn="slash" type="button" title="绯影刀锋快切">C</button>
+          <button class="facet-pill" data-facet-btn="origami" type="button" title="极简折纸画框">D</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- 401 会话令牌解锁遮罩 -->
+<div class="lock-overlay" id="lockOverlay" role="dialog" aria-modal="true" aria-label="令牌解锁">
+  <form class="lock-card chamfer-md" id="lockForm">
+    <div class="page-kicker">401 // AUTH REQUIRED</div>
+    <div class="lock-title">会话令牌未载入或已失效</div>
+    <div class="lock-desc">请输入守护进程运行态 <code>endpoint.json</code> 中的 Bearer 令牌，或使用带 <code>#token=</code> 锚点的启动链接访问。</div>
+    <input class="lock-input" id="lockInput" type="password" autocomplete="current-password" placeholder="Bearer token">
+    <div class="lock-err" id="lockErr"></div>
+    <div class="lock-foot">
+      <button class="ui-btn primary chamfer-sm" id="unlockBtn" type="submit">验证并解锁</button>
+    </div>
+  </form>
+</div>
+
+<script src="./js/api.js"></script>
+<script src="./js/markdown.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>

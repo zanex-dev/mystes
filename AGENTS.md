@@ -100,14 +100,15 @@ git clone https://github.com/zanex-dev/jizaihou
 ### Branch F — Custom External Frontend Slot (`JP-9`)
 
 When building or wiring a custom UI into Mystes:
-1. Keep all static assets inside `<FRONTEND_DIR>` (no symlinks escaping `<FRONTEND_DIR>` and no `..` traversal; server returns `403` on escapes).
-2. Ensure `<FRONTEND_DIR>/index.html` exists; if using `<FRONTEND_DIR>/manifest.json`, include:
+1. Read upstream Shinobu's **[FRONTEND_PROTOCOL.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md)** first (also available in a sibling checkout as `shinobu/FRONTEND_PROTOCOL.md` or `shinobu-public/FRONTEND_PROTOCOL.md`). It is authoritative for the complete HTTP/SSE contract, Bearer authentication, immediate `#token=` cleanup into `sessionStorage`, two-channel `/chat` + `/events` cancellation via `/api/chat/cancel`, duck-typed numeric/ISO `Event.ts` parsing (`LT-1`), the 5×5 companion state machine, and `/api/avatar`, `/api/tts`, `/api/compat`, `/v1/*`, `/api/bubble` companion ports. Read `JOINT_PROTOCOL.md` JP-9 for the suite delta; do not create a parallel frontend protocol.
+2. Keep all static assets inside `<FRONTEND_DIR>` (no escaping symlinks or `..` traversal; unsafe/missing files return `403`). The suite directly reuses `shinobu_core.ui.frontend_slot` and `DaemonServer`; do not add static-serving code or monkey-patch the handler. Ensure a safe root `index.html` exists. Selection is `--frontend-dir` > `SHINOBU_FRONTEND_DIR` > bundled `frontend/manifest.json` > built-in console; restart after changing sources. Only the manifest source requires literal `"active": true`; argument/environment sources need no manifest. A missing/invalid manifest safely falls back to built-in. Optional descriptive fields may be included:
    ```json
    { "schema_version": 1, "active": true, "entry": "index.html", "title": "<UI Title>" }
    ```
-3. Never shadow reserved backend prefixes: `/api/`, `/health`, `/events`, `/ws`.
-4. Read four-kernel health via `GET /api/suite/pulse` with `Authorization: Bearer <token>` from `<SUITE_HOME>/shinobu/runtime/endpoint.json` (read-only, zero writes).
-5. Verify active selection via `doctor --home "<SUITE_HOME>" --frontend-dir "<FRONTEND_DIR>" --json` (`frontend.mode == "external"`).
+3. Never shadow reserved backend routes: `/api/*`, `/v1/*`, `/v1`, `/health`, `/state`, `/events`, `/chat`, `/sleep`, `/mcp`, `/ui`. `/ui` permanently serves the built-in emergency console, even when an external frontend is active.
+4. Read four-kernel health via `GET /api/suite/pulse` with `Authorization: Bearer <token>` from `<SUITE_HOME>/shinobu/runtime/endpoint.json` (`chat_lock` serialized, read-only, zero writes). A compatible frontend must gracefully hide the aggregate view and continue in standalone core mode on authenticated `404`; stop polling a missing route. `401` requires refreshed credentials. Silently degrade optional `/api/tts` and `/api/intel` on `503`, keeping text chat usable.
+5. Never inject frontend vector memory or rewrite frozen L0. Keep the companion stage focused on conversation and presentation; never pile edge state-machine monitoring panels onto it. `HEAD` and single-range `Range` (`206`, unsatisfiable `416`) are native capabilities. Prefer browser-local `IndexedDB + ObjectURL` for large dynamic video wallpapers; revoke replaced ObjectURLs.
+6. Verify selection via `doctor --home "<SUITE_HOME>" --frontend-dir "<FRONTEND_DIR>" --json` (`frontend.mode == "external"`), then run the mandatory gates below. Check `/ui`, reserved routes, `HEAD`, ranges, and standalone degradation when changing frontend behavior.
 
 ---
 
@@ -137,7 +138,7 @@ Pass criteria (do **not** claim completion if any check fails):
 | `cores.<name>.importable == false` | Sibling repo missing or Python env mismatch | Clone missing repo beside `mystes/` or install with `--no-deps --no-build-isolation -e`, using Python `>=3.15` |
 | `single-writer PID lock already exists` | Active daemon or stale `runtime/pid.lock` | Run `python -B -m shinobu_suite stop --home "<SUITE_HOME>" --json` to stop/reap lock, then retry |
 | `database is locked` | Concurrent Mode A & Mode B writers on one home | Separate Mode A and Mode B into disjoint data homes |
-| `frontend.mode == "builtin"` despite `--frontend-dir` | Missing `index.html`, invalid `manifest.json`, or `"active": false` | Read `frontend.reason` from `doctor --json` and fix manifest/entry path |
+| `frontend.mode == "builtin"` despite `--frontend-dir` | Missing or unsafe `index.html` in the selected directory | Read `frontend.reason` from `doctor --json` and fix the entry path; argument/environment sources ignore manifest activation |
 | `pollution != []` | Non-exempt repo file contains forbidden host path or perimeter taint | Remove or clean the listed relative path(s), then re-run `doctor` |
 
 ---

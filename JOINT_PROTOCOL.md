@@ -31,7 +31,7 @@ Mode A and Mode B are **mutually exclusive ownership arrangements** for a given 
 ```
 
 Authoritative single-kernel contracts:
-- **Shinobu (`shinobu-core`)**: [PROTOCOL.md](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL.md)
+- **Shinobu (`shinobu-core`)**: [PROTOCOL.md](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL.md) · [FRONTEND_PROTOCOL.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md)
 - **Reiji-Maigo (`reiji-maigo`)**: [PROTOCOL.md](https://github.com/zanex-dev/reiji-maigo/blob/main/PROTOCOL.md)
 - **Rasen-Fuukin (`rasen-fuukin`)**: [PROTOCOL.md](https://github.com/zanex-dev/rasen-fuukin/blob/main/PROTOCOL.md)
 - **Jizaihou (`jizaihou`)**: [PROTOCOL.md](https://github.com/zanex-dev/jizaihou/blob/main/PROTOCOL.md)
@@ -145,26 +145,24 @@ Source anchors: [`quad_fusion.py`](quad_fusion.py), [`shinobu_suite/cli.py`](shi
 
 ## JP-9: External Frontend Slot Protocol
 
-This clause defines the standalone contract for building and plugging third-party or custom companion frontends into `shinobu-suite` without modifying any microkernel.
+**Upstream authority:** Shinobu's native [FRONTEND_PROTOCOL.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md) / [FRONTEND_PROTOCOL_ZH.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md), also licensed **`CC0-1.0 OR MIT`**, defines the frontend Harness contract. `shinobu_core.ui.frontend_slot` and `DaemonServer` implement it natively; `shinobu-suite` inherits it without a parallel protocol.
 
-1. **Startup Selection Precedence** (resolved once at daemon startup; no automatic hot-reload):
+The inherited contract covers safe static serving (traversal/symlink rejection with `403 {"error": "unsafe_or_missing_static_file"}`, Windows-safe MIME, `HEAD`, single-byte-range `206` / `416`), reserved routes (`/api/*`, `/v1/*`, `/v1`, `/health`, `/state`, `/events`, `/chat`, `/sleep`, `/mcp`, and permanent built-in `/ui` fallback), Bearer authentication and immediate `#token=` cleanup, and the complete HTTP/SSE wire contract. This includes `/chat` and `/events` two-channel cancellation via `/api/chat/cancel`, duck-typed numeric/ISO `Event.ts` parsing (`LT-1`), the 5×5 companion state machine, and existing companion extension ports `/api/compat`, `/v1/*`, `/api/avatar`, `/api/tts`, and `/api/bubble`. Its **Non-Goals** also apply: frontends must not rewrite frozen L0 or inject local vector memory/competing history, and must not pile edge state-machine monitoring panels onto the companion stage.
+
+**Mystes Delta — suite-specific additions:**
+
+1. **Startup Selection Precedence** (resolved once at daemon construction; restart to change sources):
    1. Explicit CLI flag `--frontend-dir <DIR>`
    2. Environment variable `SHINOBU_FRONTEND_DIR`
    3. Bundled [`frontend/manifest.json`](frontend/manifest.json) when `"active": true` (inactive by default)
-   4. Automatic fallback to Shinobu's built-in console (`render_console_html()`) whenever the external slot is inactive, missing, or fails validation; the daemon remains fully operable.
-2. **Directory & Manifest Contract**:
-   - An external frontend directory must contain a safe root `index.html`.
-   - Descriptive fields in `frontend/manifest.json` (`schema_version`, `entry`, `title`, `note`) are informational metadata only and do not define custom asset routing rules.
-3. **Reserved Daemon Routes (Never Shadowable)**:
-   - Static frontend assets must never intercept `/api/*`, `/v1/*`, `/v1`, `/health`, `/state`, `/events`, `/chat`, `/sleep`, `/mcp`, or `/ui`.
-4. **Static Path Traversal & Symlink Security Boundary**:
-   - `static_file()` rejects `..` path segments, URL-encoded or double-encoded traversal, backslashes (`\`), colons (`:`), NUL bytes (`\x00`), residual percent signs (`%`), URL schemes/authorities (`//`), and any resolved path (including symlinks) escaping the selected frontend directory.
-   - Any unsafe or missing static asset request must return HTTP **`403`** (`{"error": "unsafe_or_missing_static_file"}`).
-5. **Runtime API Consumption & UI Boundary**:
-   - External frontends consume Bearer-authenticated `GET /api/suite/pulse` (JP-8) alongside Shinobu's documented HTTP/SSE endpoints (`/chat`, `/events`, `/state`, `/health`, etc.).
-   - **Separation of Concerns**: Companion conversation and ambiance UX belongs in this pluggable frontend slot; operational quota/cache telemetry and cold-vault controls optionally live in `acerola-orion` (JP-10), keeping both UIs independently replaceable.
+   4. Shinobu's built-in console (`render_console_html()`) if inactive, missing, damaged, or unsafe; `/ui` always remains available.
+   The suite supplies its bundled directory as `frontend_manifest_dir`, replacing the single-core home manifest location. Argument/environment sources need no manifest. An invalid higher-priority directory falls back to built-in without trying lower priorities. The safe entry is always `index.html`; only literal `"active": true` activates a manifest, and other manifest fields are descriptive.
+2. **Suite Routes**:
+   - `GET /api/suite/pulse` (JP-8) requires Bearer authentication, serializes through `chat_lock`, and is strictly read-only with zero writes. A frontend supporting both standalone Shinobu and Mystes must gracefully fold this optional view into standalone mode on authenticated `404`, without blocking chat or repeatedly polling the missing route. `401` requires refreshed credentials.
+   - `POST /api/suite/stop` requires Bearer authentication and signals graceful suite shutdown.
+3. **UI Responsibility**: The companion stage and conversation experience belong in the external frontend slot. Multi-kernel operations/quota/cache telemetry and cold-vault controls may optionally live in `acerola-orion` (JP-10). Both surfaces remain decoupled; do not add an edge state-machine monitoring sidebar to the companion.
 
-Source anchors: [`shinobu_suite/runtime.py`](shinobu_suite/runtime.py) (`static_file`, `select_frontend`, `pulse`, `SuiteHandler`), [`frontend/manifest.json`](frontend/manifest.json), [`frontend/index.html`](frontend/index.html), [`tests/test_suite.py`](tests/test_suite.py) (`test_external_environment_traversal_and_fallback`, `test_frontend_priority_and_symlink_boundary`).
+Source anchors: upstream [`shinobu_core/ui/frontend_slot.py`](https://github.com/zanex-dev/shinobu/blob/main/shinobu_core/ui/frontend_slot.py) and `DaemonServer`; suite [`shinobu_suite/runtime.py`](shinobu_suite/runtime.py) (`SuiteHandler`, `SuiteDaemon`, `select_frontend`, `pulse`), [`frontend/manifest.json`](frontend/manifest.json), [`tests/test_suite.py`](tests/test_suite.py).
 
 ---
 

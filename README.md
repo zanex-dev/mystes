@@ -49,7 +49,7 @@ Install the four microkernels separately (or place sibling checkouts beside this
 
 | Microkernel | Baseline | Role | Single-Kernel Contract |
 | :--- | :---: | :--- | :--- |
-| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu) (`shinobu-core`) | `1.5.0` | Host orchestration, frozen L0 prefix, append-only memory, HTTP/SSE | [`PROTOCOL.md`](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL.md) |
+| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu) (`shinobu-core`) | `1.5.0` | Host orchestration, frozen L0 prefix, append-only memory, HTTP/SSE, native frontend slot | [`PROTOCOL.md`](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL.md) · [`FRONTEND_PROTOCOL.md`](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md) · [`FRONTEND_GUIDE.md`](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_GUIDE.md) |
 | [`zanex-dev/reiji-maigo`](https://github.com/zanex-dev/reiji-maigo) | `0.4.0` | Dual-tier working memory, bitemporal cards, evidence & three-bee curation | [`PROTOCOL.md`](https://github.com/zanex-dev/reiji-maigo/blob/main/PROTOCOL.md) |
 | [`zanex-dev/rasen-fuukin`](https://github.com/zanex-dev/rasen-fuukin) | `0.7.0` | Prospective intentions, read-only staging sandbox, VoI whisper gate | [`PROTOCOL.md`](https://github.com/zanex-dev/rasen-fuukin/blob/main/PROTOCOL.md) |
 | [`zanex-dev/jizaihou`](https://github.com/zanex-dev/jizaihou) | `0.9.0` | Guarded 4-tier execution waterfall, JRP/1.1 slots & 0-token signals | [`PROTOCOL.md`](https://github.com/zanex-dev/jizaihou/blob/main/PROTOCOL.md) |
@@ -88,13 +88,14 @@ python -B -m shinobu_suite stop --home .\.suite-home --json
 
 ### Pluggable External Frontend Slot (`JP-9`)
 
-The suite leaves an explicit, sandboxed slot for custom companion frontends without touching kernel code. Selection order at startup:
+Mystes directly reuses `shinobu-core`'s native `shinobu_core.ui.frontend_slot` and `DaemonServer`: one compatible companion frontend works with standalone Shinobu and the four-kernel suite. The upstream [Frontend Harness Protocol](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md) and [30-second guide](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_GUIDE.md) define the shared mechanism. Selection order at startup:
+
 1. `--frontend-dir <DIR>`
 2. `SHINOBU_FRONTEND_DIR` environment variable
 3. Bundled [`frontend/manifest.json`](frontend/manifest.json) (`"active": true` opt-in; defaults to `false`)
-4. Automatic fallback to Shinobu's built-in console (`render_console_html()`)
+4. Automatic fallback to Shinobu's built-in console (`render_console_html()`) for inactive, missing, damaged, or unsafe configuration
 
-See [`JOINT_PROTOCOL.md` — JP-9](JOINT_PROTOCOL.md#jp-9-external-frontend-slot-protocol) for reserved API routes, static traversal rejection (`403`), and the zero-write `/api/suite/pulse` schema.
+`/ui` always opens the built-in emergency console. Static traversal rejection (`403`), Windows-safe MIME, `HEAD`, and single-range `206` / `416` come directly from the core. The suite's frontend delta is the bundled [`frontend/manifest.json`](frontend/manifest.json) entry and Bearer-authenticated, zero-write `GET /api/suite/pulse`; compatible frontends hide that optional view on standalone `404`. See [`JOINT_PROTOCOL.md` — JP-9](JOINT_PROTOCOL.md#jp-9-external-frontend-slot-protocol) for the suite contract.
 
 ---
 

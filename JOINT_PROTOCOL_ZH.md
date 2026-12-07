@@ -31,7 +31,7 @@ Mode A 与 Mode B 是面向同一数据目录的**互斥资源归属方式**，�
 ```
 
 各单核权威契约：
-- **Shinobu（`shinobu-core`）**：[PROTOCOL_ZH.md](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL_ZH.md)
+- **Shinobu（`shinobu-core`）**：[PROTOCOL_ZH.md](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL_ZH.md) · [FRONTEND_PROTOCOL_ZH.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md)
 - **零时迷子（`reiji-maigo`）**：[PROTOCOL_ZH.md](https://github.com/zanex-dev/reiji-maigo/blob/main/PROTOCOL_ZH.md)
 - **螺旋风琴（`rasen-fuukin`）**：[PROTOCOL_ZH.md](https://github.com/zanex-dev/rasen-fuukin/blob/main/PROTOCOL_ZH.md)
 - **自在法（`jizaihou`）**：[PROTOCOL_ZH.md](https://github.com/zanex-dev/jizaihou/blob/main/PROTOCOL_ZH.md)
@@ -145,26 +145,24 @@ Mode A 与 Mode B 是面向同一数据目录的**互斥资源归属方式**，�
 
 ## JP-9: 外置前端插槽协议
 
-本节为第三方或自定义伴侣前端定义独立接入契约，无需修改任何微内核源码即可完成整套换壳。
+**上游继承声明**：前端 Harness 契约由 Shinobu 原生 [FRONTEND_PROTOCOL_ZH.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md) / [FRONTEND_PROTOCOL.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md) 权威定义，同为 **`CC0-1.0 OR MIT`** 双许可；由 `shinobu_core.ui.frontend_slot` 与 `DaemonServer` 原生实现，`shinobu-suite` 直接继承，不另起并行契约。
 
-1. **启动期选源优先级**（启动时一次确定，不支持自动热重载）：
+继承范围包括安全静态伺服（穿越/符号链接越界返回 `403 {"error": "unsafe_or_missing_static_file"}`、Windows 安全 MIME、`HEAD`、单区间 `Range 206` / `416`）、保留路由（`/api/*`、`/v1/*`、`/v1`、`/health`、`/state`、`/events`、`/chat`、`/sleep`、`/mcp`，以及 `/ui` 永久内置兜底）、Bearer 鉴权与立即清洗 `#token=`、完整 HTTP/SSE 线缆契约。其中包括 `/chat` 与 `/events` 双通道取消及 `/api/chat/cancel`、数字/ISO `Event.ts` 鸭子解析（`LT-1`）、5×5 伴侣状态机，以及既有伴侣扩展口 `/api/compat`、`/v1/*`、`/api/avatar`、`/api/tts`、`/api/bubble`。上游显式 **Non-Goals** 同样适用：严禁前端篡改冻结 L0、注入本地向量记忆或竞争对话历史，严禁在伴侣舞台堆叠边缘状态机监控面板。
+
+**四核套件增量契约（Mystes Delta）**：
+
+1. **启动期选源优先级**（构造守护进程时一次确定，改源需重启）：
    1. 命令行参数 `--frontend-dir <DIR>`
    2. 环境变量 `SHINOBU_FRONTEND_DIR`
    3. 随包 [`frontend/manifest.json`](frontend/manifest.json) 中显式开启 `"active": true`（默认关闭）
-   4. 若外置目录未激活、缺失或未通过安全校验，自动回退至 Shinobu 内建控制台（`render_console_html()`），守护进程继续正常提供服务。
-2. **目录与清单契约**：
-   - 外置前端目录根目录必须存在安全的 `index.html`。
-   - `frontend/manifest.json` 的其余描述字段（`schema_version`、`entry`、`title`、`note`）仅为说明元数据，不作为通用静态资源路由表。
-3. **守护进程保留路由（严禁被静态文件遮蔽）**：
-   - 静态资源路由绝不拦截 `/api/*`、`/v1/*`、`/v1`、`/health`、`/state`、`/events`、`/chat`、`/sleep`、`/mcp` 与 `/ui`。
-4. **静态路径穿越与符号链接安全红线**：
-   - `static_file()` 拒绝 `..` 穿越段、URL 编码或二次编码穿越、反斜杠（`\`）、冒号（`:`）、NUL 字节（`\x00`）、残余百分号（`%`）、URL scheme/authority（`//`），以及解析后（含符号链接）逃出外置目录的任何目标路径。
-   - 不安全或不存在的静态路径请求必须返回 HTTP **`403`**（`{"error": "unsafe_or_missing_static_file"}`）。
-5. **接口消费与 UI 职责切分**：
-   - 外置前端通过 Bearer 鉴权消费只读 `GET /api/suite/pulse`（JP-8）以及 Shinobu 公开 HTTP/SSE 接口（`/chat`、`/events`、`/state`、`/health` 等）。
-   - **职责边界**：伴侣对话与氛围主舞台归属本外置前端插槽；多核配额/缓存遥测与版本冷库控制台可选交由 `acerola-orion` 承载（JP-10），两者彼此解耦、可独立替换。
+   4. 未激活、缺失、损坏或不安全时，自动回退 Shinobu 内建控制台（`render_console_html()`）；`/ui` 始终可用。
+   套件将随包目录传为 `frontend_manifest_dir`，替代单核 home 下的清单位置。参数/环境变量来源无需清单；高优先级目录无效时直接回退内建，不继续尝试低优先级来源。安全入口始终为 `index.html`；清单仅解释字面量 `"active": true`，其余字段均为描述元数据。
+2. **套件扩展路由**：
+   - `GET /api/suite/pulse`（JP-8）要求 Bearer 鉴权、`chat_lock` 串行、严格只读零写入。兼容单核/四核的前端收到已鉴权 `404` 时必须优雅折叠为独立单核模式，不阻塞对话、不反复轮询缺失路由；`401` 则需刷新凭据。
+   - `POST /api/suite/stop` 要求 Bearer 鉴权，触发套件优雅停机。
+3. **UI 职责边界**：伴侣舞台与对话体验归属外置前端插槽；多核运维/配额/缓存遥测与冷库控制台可选交由 `acerola-orion`（JP-10）。两者彼此解耦，不在伴侣侧边硬塞边缘状态机监控面板。
 
-源码锚点：[`shinobu_suite/runtime.py`](shinobu_suite/runtime.py)（`static_file`、`select_frontend`、`pulse`、`SuiteHandler`）、[`frontend/manifest.json`](frontend/manifest.json)、[`frontend/index.html`](frontend/index.html)、[`tests/test_suite.py`](tests/test_suite.py)（`test_external_environment_traversal_and_fallback`、`test_frontend_priority_and_symlink_boundary`）。
+源码锚点：上游 [`shinobu_core/ui/frontend_slot.py`](https://github.com/zanex-dev/shinobu/blob/main/shinobu_core/ui/frontend_slot.py) 与 `DaemonServer`；本仓 [`shinobu_suite/runtime.py`](shinobu_suite/runtime.py)（`SuiteHandler`、`SuiteDaemon`、`select_frontend`、`pulse`）、[`frontend/manifest.json`](frontend/manifest.json)、[`tests/test_suite.py`](tests/test_suite.py)。
 
 ---
 
