@@ -137,6 +137,7 @@ Mode A 与 Mode B 是面向同一数据目录的**互斥资源归属方式**，�
 - **显式装配（`open_quad_fusion`）**：在单进程内依次构造 Reiji、共享 `ReijiCardBridge`、Rasen、Jizai 与 Shinobu，三插件各挂一次，显式接入沙箱探针与 Jizai 驾驶舱尾块。默认推理引擎为 `MockEngine`（生产环境需显式注入真实引擎）；`read_only=True` 作用于 Reiji/Jizai 集成，不代表 Rasen 或整套装配零磁盘写入。
 - **CLI 与 Home 优先级**：命令行入口为 `shinobu-suite`（`shinobu_suite.cli:main`）与 `python -B -m shinobu_suite`。`init`、`start`、`stop`、`status`、`doctor` 均支持 `--home` 与 `--json`。Home 优先级：`--home` > `SHINOBU_SUITE_HOME` > `~/.shinobu-suite`。`init` 创建四核目录并在缺失时写入元数据 `suite.json`（非运行期配置加载器）；便捷脚本 [`scripts/install.ps1`](scripts/install.ps1) 与 [`scripts/start.ps1`](scripts/start.ps1) 默认使用仓库内 `.suite-home`。
 - **回环守护进程**：`start` 支持 `--host`（接受 `127.0.0.1`、`localhost`、`::1`，当前统一绑定 IPv4 `127.0.0.1`）、`--port`（`0..65535`，默认 `18790`，`0` 表示动态空闲端口）、`--foreground` 与 `--frontend-dir`。后台启动写入 `<home>/daemon.log`，最多等待 `20s`，默认关闭 heartbeat。
+- **安装与就绪**：Windows `install.ps1` 与 macOS/Linux `install.sh` 校验 Python 3.15+ 和 pip，固定用 `--no-deps --no-build-isolation --editable` 安装。Windows 传 `-Port` / `-FrontendDir` 联动 `app.ps1`（`-Foreground` 选择 `start.ps1`）；Unix `--start` 联动 `app.sh`。Windows CMD 启停入口与 PowerShell `app.ps1` 共用版本探测，快捷方式指向 CMD。后台以一次性 `SHINOBU_SUITE_START_NONCE` 对应原子状态及存活 daemon PID 判断就绪，兼容 Windows venv 壳与真实进程 PID 不同。缺核时 `doctor`、`status`、`stop` 仍可用。同级发现检查源码父目录、cwd、cwd 父目录与 `MYSTES_WORKSPACE`，接受 `shinobu`/`shinobu-public`、`reiji-maigo`、`rasen-fuukin`、`jizaihou`；只有同时存在 `pyproject.toml` 与 `shinobu_suite/` 才按源码仓扫描污染，避免误扫安装目录 `site-packages`。
 - **单写互斥锁（`single-writer`）**：通过独占创建 `<home>/runtime/pid.lock` 获取；状态经 `runtime/state.tmp` 原子替换 `runtime/state.json` 发布。重复启动直接拒绝，不抢锁也不向无关 PID 发信号。`status` 区分 `running`、`stopped` 与 `stale_or_starting`（瞬时空锁不等同于已确认运行）。`stop` 校验 PID 与回环端点一致后发送鉴权 `POST /api/suite/stop`，最多等待 `20s` 直至锁移除且进程退出；仅当记录 PID 已不存在时清理陈旧元数据。
 - **只读脉搏（`GET /api/suite/pulse`）**：须携带守护进程 Bearer 令牌，并通过 `chat_lock` 与同样持锁的聊天/状态操作串行化。仅返回 `frontend`、`active_episode_id` 及四个 `cores` 的计数与健康布尔值——严禁泄露对话正文或令牌，且零文件/WAL/审计/陈旧槽位写入（直接读取 Jizai 计数，绕过槽位发现清理路径）。该接口是本地 suite 快照，不等同于 `orion.pulse.v1`，也不约束无关外部写入进程。
 
@@ -155,7 +156,7 @@ Mode A 与 Mode B 是面向同一数据目录的**互斥资源归属方式**，�
 1. **启动期选源优先级**（构造守护进程时一次确定，改源需重启）：
    1. 命令行参数 `--frontend-dir <DIR>`
    2. 环境变量 `SHINOBU_FRONTEND_DIR`
-   3. 随包 [`frontend/manifest.json`](frontend/manifest.json) 中显式开启 `"active": true`（默认关闭）
+   3. 随包 [`frontend/manifest.json`](frontend/manifest.json) 默认 `"active": true`，统一用于 `app`、`start` 和所有脚本
    4. 未激活、缺失、损坏或不安全时，自动回退 Shinobu 内建控制台（`render_console_html()`）；`/ui` 始终可用。
    套件将随包目录传为 `frontend_manifest_dir`，替代单核 home 下的清单位置。参数/环境变量来源无需清单；高优先级目录无效时直接回退内建，不继续尝试低优先级来源。安全入口始终为 `index.html`；清单仅解释字面量 `"active": true`，其余字段均为描述元数据。
 2. **套件扩展路由**：
@@ -163,7 +164,7 @@ Mode A 与 Mode B 是面向同一数据目录的**互斥资源归属方式**，�
    - `POST /api/suite/stop` 要求 Bearer 鉴权，触发套件优雅停机。
 3. **UI 职责边界**：伴侣舞台与对话体验归属外置前端插槽；多核运维/配额/缓存遥测与冷库控制台可选交由 `acerola-orion`（JP-10）。两者彼此解耦，不在伴侣侧边硬塞边缘状态机监控面板。
 
-源码锚点：上游 [`shinobu_core/ui/frontend_slot.py`](https://github.com/zanex-dev/shinobu/blob/main/shinobu_core/ui/frontend_slot.py) 与 `DaemonServer`；本仓 [`shinobu_suite/runtime.py`](shinobu_suite/runtime.py)（`SuiteHandler`、`SuiteDaemon`、`select_frontend`、`pulse`）、[`frontend/manifest.json`](frontend/manifest.json)、[`tests/test_suite.py`](tests/test_suite.py)。
+源码锚点：上游 [`shinobu_core/ui/frontend_slot.py`](https://github.com/zanex-dev/shinobu/blob/main/shinobu_core/ui/frontend_slot.py) 与 `DaemonServer`；本仓 [`shinobu_suite/daemon.py`](shinobu_suite/daemon.py)（`SuiteHandler`、`SuiteDaemon`）、[`shinobu_suite/runtime.py`](shinobu_suite/runtime.py)（`select_frontend`、`pulse`）、[`frontend/manifest.json`](frontend/manifest.json)、[`tests/test_suite.py`](tests/test_suite.py)。
 
 ---
 

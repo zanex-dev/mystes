@@ -7,31 +7,13 @@ from dataclasses import dataclass, field
 import json
 from pathlib import Path
 import re
-import sys
 from typing import Any
 
 
 def _ensure_sibling_repos_on_path() -> None:
     """将四仓根目录加入 sys.path，并清除工作区根目录触发的空命名空间阴影。"""
-    workspace_root = Path(__file__).resolve().parent.parent
-    siblings = (
-        ("shinobu_core", ("shinobu", "shinobu-public")),
-        ("reiji_maigo", ("reiji-maigo",)),
-        ("rasen_fuukin", ("rasen-fuukin",)),
-        ("jizaihou", ("jizaihou",)),
-    )
-    for pkg_name, dir_names in siblings:
-        for dir_name in dir_names:
-            repo_dir = workspace_root / dir_name
-            if not (repo_dir / pkg_name).is_dir():
-                continue
-            mod = sys.modules.get(pkg_name)
-            if mod is not None and getattr(mod, "__file__", None) is None:
-                sys.modules.pop(pkg_name, None)
-            repo_str = str(repo_dir)
-            if repo_str not in sys.path:
-                sys.path.insert(0, repo_str)
-            break
+    from shinobu_suite.discovery import ensure_sibling_repos_on_path
+    ensure_sibling_repos_on_path(Path(__file__).resolve().parent)
 
 
 _ensure_sibling_repos_on_path()

@@ -1,21 +1,19 @@
 """Minimal extensions to the original Shinobu HTTP daemon."""
 
 from pathlib import Path
-from urllib.parse import urlsplit
-
-import quad_fusion  # Also enables the existing sibling-repository fallback.
-from shinobu_core.ui.frontend_slot import (
-    select_frontend as _core_select_frontend,
-    static_file,
-)
-from shinobu_core.server.daemon import DaemonServer, _DaemonRequestHandler
+from .discovery import ensure_sibling_repos_on_path
 
 
 DEFAULT_FRONTEND_DIR = Path(__file__).resolve().parents[1] / 'frontend'
 
 
 def select_frontend(explicit=None):
-    return _core_select_frontend(explicit, manifest_dir=DEFAULT_FRONTEND_DIR)
+    ensure_sibling_repos_on_path()
+    try:
+        from shinobu_core.ui.frontend_slot import select_frontend as core_select_frontend
+    except ImportError as exc:
+        return {'mode': 'unavailable', 'directory': None, 'reason': str(exc)}
+    return core_select_frontend(explicit, manifest_dir=DEFAULT_FRONTEND_DIR)
 
 
 def pulse(session, frontend):
@@ -51,30 +49,3 @@ def pulse(session, frontend):
                       'health': {'audit_ok': bool(jizai_audit.get('ok', False))}},
         },
     }
-
-
-class SuiteHandler(_DaemonRequestHandler):
-    def do_GET(self):
-        path = urlsplit(self.path).path.rstrip('/') or '/'
-        if path == '/api/suite/pulse':
-            if self._check_auth():
-                with self._ctx.chat_lock:
-                    self._send_json(200, pulse(self._ctx.session, self._ctx.frontend))
-            return
-        super().do_GET()
-
-    def do_POST(self):
-        if urlsplit(self.path).path == '/api/suite/stop':
-            if self._check_auth():
-                self._send_json(200, {'stopping': True})
-                self._ctx.stop_event.set()
-            return
-        super().do_POST()
-
-
-class SuiteDaemon(DaemonServer):
-    def __init__(self, *args, **kwargs):
-        kwargs.setdefault('handler_cls', SuiteHandler)
-        kwargs.setdefault('daemon_threads', False)
-        kwargs.setdefault('frontend_manifest_dir', DEFAULT_FRONTEND_DIR)
-        super().__init__(*args, **kwargs)

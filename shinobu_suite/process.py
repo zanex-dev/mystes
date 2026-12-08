@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import socket
 
 DIRECTORIES = ('shinobu', 'reiji_maigo', 'rasen_fuukin', 'jizaihou')
 
@@ -63,6 +64,24 @@ def pid_alive(pid):
         if rparen != -1 and stat[rparen + 1:].lstrip().startswith(('Z', 'X')):
             return False
     return True
+
+
+def ensure_port_available(port, host='127.0.0.1'):
+    """Fail fast when another listener already holds the loopback port."""
+    if not port:
+        return
+    bind_host = '127.0.0.1' if host in ('127.0.0.1', 'localhost', '::1') else host
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        if os.name == 'nt' and hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        elif hasattr(socket, 'SO_REUSEADDR'):
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind((bind_host, port))
+        except OSError as exc:
+            raise RuntimeError(
+                f'port {port} on {bind_host} is already in use; stop the existing process or pass --port <other>'
+            ) from exc
 
 
 def initialize(home):

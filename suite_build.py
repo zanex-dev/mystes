@@ -55,7 +55,7 @@ def _wheel(directory, editable):
         for fname in ('LICENSE', 'README.md', 'README_ZH.md', 'JOINT_PROTOCOL.md', 'JOINT_PROTOCOL_ZH.md'):
             entries[fname] = (ROOT / fname).read_bytes()
         for path in (ROOT / 'frontend').rglob('*'):
-            if path.is_file():
+            if path.is_file() and '_versions' not in path.parts and '__pycache__' not in path.parts:
                 entries[path.relative_to(ROOT).as_posix()] = path.read_bytes()
     record = io.StringIO(newline='')
     writer = csv.writer(record)
@@ -85,7 +85,7 @@ def build_sdist(sdist_directory, config_settings=None):
         paths = [ROOT / fname for fname in root_files if (ROOT / fname).is_file()]
         for folder in ('shinobu_suite', 'frontend', 'scripts', 'tests', 'configs'):
             paths.extend(path for path in (ROOT / folder).rglob('*')
-                         if path.is_file() and '__pycache__' not in path.parts)
+                         if path.is_file() and '__pycache__' not in path.parts and '_versions' not in path.parts)
         for path in paths:
             archive.add(path, arcname=STEM + '/' + path.relative_to(ROOT).as_posix())
     return name

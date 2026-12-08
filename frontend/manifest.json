@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "active": false,
+  "active": true,
   "entry": "index.html",
   "title": "Shinobu × Mystes Studio",
-  "note": "Inactive by default. Set active to true, SHINOBU_FRONTEND_DIR, or --frontend-dir to opt in."
+  "note": "Default Mystes frontend for app and start. Override with SHINOBU_FRONTEND_DIR or --frontend-dir."
 }

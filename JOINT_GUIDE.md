@@ -77,31 +77,40 @@ cd mystes
 .\scripts\install.ps1
 ```
 
-**macOS / Linux (2 commands):**
+**macOS / Linux:**
 
 ```bash
 cd mystes
-python3 -B -m pip install --no-deps --no-build-isolation -e .
-python3 -B -m shinobu_suite init --home ./.suite-home
+./scripts/install.sh
 ```
 
-> Note: `install.ps1` initializes `.suite-home/` inside the repo (already ignored by `.gitignore`) without touching any upstream kernel files.
+> Both installers require Python 3.15+ and pip, prefer repository/activated virtual environments, and install with `--no-deps --no-build-isolation`. Both initialize `.suite-home/` (ignored by Git). Use `-SuiteHome` / `--home` for another directory. Windows `-Port` / `-FrontendDir` also launches `app.ps1`; only `-Foreground` launches `start.ps1 -Foreground`. On macOS/Linux, `./scripts/install.sh --start --port 0` installs and launches `app.sh`. Installed wheels also discover sibling checkouts via cwd or `MYSTES_WORKSPACE`; missing cores appear in `doctor` diagnostics.
 
-### Step 3: Check Health → Start → Stop
+### Step 3: Check Health → Open the App → Stop
 
 ```powershell
 # 1. Health check: "ok": true and all four cores "importable": true means you are ready
 python -B -m shinobu_suite doctor --home ./.suite-home --json
 
-# 2. Start the loopback-only daemon (bound strictly to 127.0.0.1)
-python -B -m shinobu_suite start --home ./.suite-home --port 18790 --json
+# 2. Initialize/start as needed, or reuse the running daemon, and open its app window
+python -B -m shinobu_suite app --home ./.suite-home
 
 # 3. Check live status or stop gracefully
 python -B -m shinobu_suite status --home ./.suite-home --json
 python -B -m shinobu_suite stop --home ./.suite-home --json
 ```
 
-Once started, open `http://127.0.0.1:18790` in your browser. The local Bearer token for API calls is stored in `.suite-home/shinobu/runtime/endpoint.json` (keep it local).
+**Windows:** double-click `scripts/Mystes.cmd` to open, and `scripts/Stop-Mystes.cmd` to stop. Run `.\scripts\app.ps1` from PowerShell; `-CreateShortcut` creates Desktop shortcuts targeting the CMD entries so failures remain visible. **macOS / Linux:** run `./scripts/app.sh`; stop with `./scripts/app.sh --stop`.
+
+The launcher uses an installed Edge/Chrome/Brave app window (also Chromium on Linux), falling back to your default browser, and **automatically serves the bundled new 4-theme companion frontend (`frontend/`) by default** — this is the UI to launch for daily use.
+
+`app`, headless `start`, and all scripts serve the bundled `frontend/` by default. Use `--browser` for a normal tab, `--no-open` to start without a window, and `--frontend-dir <DIR>` to mount another UI. Stop and reopen to change a running daemon's port or frontend. Closing the window leaves the daemon running; use the stop entry to shut down. Credentials stay local in `.suite-home/shinobu/runtime/endpoint.json`; launcher output never includes the token.
+
+### Want a System Tray, Global Hotkeys, or a Tauri / pywebview Desktop Shell? Send This to Your AI
+
+```text
+Build a separate desktop shell for Mystes (shinobu-suite), with a system tray and global hotkeys, using Tauri or pywebview as appropriate. Read AGENTS.md, JOINT_PROTOCOL.md JP-9 and upstream Shinobu's FRONTEND_PROTOCOL.md first. Do not edit any upstream microkernel or add dependencies to Mystes; keep shell dependencies in the separate shell project. Reuse a running daemon; otherwise start shinobu-suite with an isolated --home and record the PID you started. Discover the actual port and token from <home>/shinobu/runtime/endpoint.json, verify the matching PID and 127.0.0.1 host, and pass the quoted token only through #token= to the local window. Immediately move it into sessionStorage and remove it from the URL; never log or persist it. Keep authenticated HTTP/SSE, the --frontend-dir slot, and /ui rescue intact. Stop gracefully only a daemon this shell started itself, after verifying its PID still matches; never stop a reused daemon.
+```
 
 ---
 
@@ -150,7 +159,7 @@ $env:SHINOBU_FRONTEND_DIR = '/path/to/my-frontend'
 python -B -m shinobu_suite start --home ./.suite-home --port 18790 --json
 ```
 
-3. **Keep a saved shell**: put the ready-to-use files in this repository's `frontend/` directory, set `"active": true` in [`frontend/manifest.json`](frontend/manifest.json), and start normally. Set it back to `false` to disable the saved shell. Standalone Shinobu uses `<SHINOBU_HOME>/frontend/manifest.json` for its saved folder; the flag and environment variable work on both hosts.
+3. **Use the bundled frontend**: this repository's `frontend/` is already enabled by `"active": true` in [`frontend/manifest.json`](frontend/manifest.json). Start normally. Standalone Shinobu uses `<SHINOBU_HOME>/frontend/manifest.json` for its saved folder; the flag and environment variable work on both hosts.
 
 Priority is **flag > environment > saved manifest > built-in**. Stop the existing daemon with `python -B -m shinobu_suite stop --home ./.suite-home --json`, then restart to change the selected folder. A missing/unsafe entry or missing/damaged/inactive saved manifest safely falls back to the built-in page. At any time visit **[http://127.0.0.1:18790/ui](http://127.0.0.1:18790/ui)** for the built-in emergency console (use your actual port if different).
 

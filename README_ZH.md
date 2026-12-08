@@ -91,13 +91,18 @@
 # 2. 执行健康体检与洁净室扫描
 python -B -m shinobu_suite doctor --home .\.suite-home --json
 
-# 3. 启动本地回环守护进程（可通过 --frontend-dir 挂载自定义外置前端）
-python -B -m shinobu_suite start --home .\.suite-home --port 18790 --json
+# 3. 日常一键启动应用（自动拉起/复用后台，并默认加载新版四主题伴侣前端 frontend/）
+python -B -m shinobu_suite app --home .\.suite-home
 
 # 4. 查询运行状态或优雅停机
 python -B -m shinobu_suite status --home .\.suite-home --json
 python -B -m shinobu_suite stop --home .\.suite-home --json
 ```
+
+- **日常使用该拉哪个**：直接用 `shinobu_suite app`、Windows 双击 `scripts/Mystes.cmd`（停机双击 `scripts/Stop-Mystes.cmd`，运行 `.\scripts\app.ps1 -CreateShortcut` 可放桌面图标），或 macOS/Linux 运行 `./scripts/app.sh`（`--stop` 停机）——默认打开**随包新版四主题伴侣前端（`frontend/`）**；关闭窗口后后台仍运行，请用停机入口退出。
+- **所有入口统一前端**：`app`、无头 `start` 和脚本都默认提供新版 `frontend/`。用 `--frontend-dir <DIR>` 显式覆盖，`--browser` 打开普通标签页，`--no-open` 只启动后台。
+
+Windows 用 `install.ps1` 安装并初始化；传入 `-Port` 或 `-FrontendDir` 时会联动 `app.ps1`，只有 `-Foreground` 才联动 `start.ps1 -Foreground`。macOS/Linux 用 `./scripts/install.sh` 安装、`./scripts/app.sh` 启动，也可用 `./scripts/install.sh --start --port 0` 一步完成。两端均要求 Python 3.15+ 和 pip，优先仓内及已激活的虚拟环境，安装固定使用 `--no-deps --no-build-isolation`。非 editable 安装可从当前工作目录或 `MYSTES_WORKSPACE` 指定的父目录发现同级核仓；缺核时 `doctor` 返回具体诊断。
 
 ### 外置前端插槽（`JP-9`）
 
@@ -105,7 +110,7 @@ Mystes 直接复用 `shinobu-core` 原生 `shinobu_core.ui.frontend_slot` 与 `D
 
 1. 命令行 `--frontend-dir <DIR>`
 2. 环境变量 `SHINOBU_FRONTEND_DIR`
-3. 随包 [`frontend/manifest.json`](frontend/manifest.json)（需显式 `"active": true`，默认关闭）
+3. 随包 [`frontend/manifest.json`](frontend/manifest.json)（默认 `"active": true`）
 4. 未激活、缺失、损坏或不安全时自动回退至 Shinobu 内建控制台（`render_console_html()`）
 
 `/ui` 永久保留为内置控制台兜底；静态穿越 `403` 防护、Windows 安全 MIME、`HEAD` 与单区间 `206` / `416` 均直接继承单核实现。本仓的前端增量仅为随包 [`frontend/manifest.json`](frontend/manifest.json) 入口与 Bearer 鉴权、零写入只读 `GET /api/suite/pulse`；兼容前端在单核返回 `404` 时隐藏该可选视图。套件契约详见 [`JOINT_PROTOCOL_ZH.md` — JP-9](JOINT_PROTOCOL_ZH.md#jp-9-外置前端插槽协议)。

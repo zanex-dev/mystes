@@ -1,15 +1,17 @@
-from contextlib import closing
+from contextlib import closing, redirect_stdout
 import hashlib
 import http.client
+import io
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,6 +33,11 @@ class SuiteTests(unittest.TestCase):
             encoding='utf-8', timeout=30)
         self.assertEqual(result.returncode, 0 if ok else 1, result.stdout + result.stderr)
         self.assertNotIn('ResourceWarning', result.stderr)
+        if command == 'app':
+            self.assertNotIn('#token=', result.stdout + result.stderr)
+            endpoint = self.home / 'shinobu/runtime/endpoint.json'
+            if endpoint.is_file() and (token := json.loads(endpoint.read_text()).get('token')):
+                self.assertNotIn(token, result.stdout + result.stderr)
         return json.loads(result.stdout)
 
     def request(self, state, path, method='GET', data=None, auth=True):
@@ -49,7 +56,275 @@ class SuiteTests(unittest.TestCase):
         self.addCleanup(self.cli, 'stop')
         return state
 
-    def test_lifecycle_builtin_and_read_only_pulse(self):
+    def test_background_ready_with_distinct_launcher_and_daemon_pids(self):
+        from argparse import Namespace
+        from shinobu_suite import cli
+        args = Namespace(port=0, host='127.0.0.1', frontend_dir=None)
+        child = Mock(pid=101, returncode=None)
+        child.poll.return_value = None
+        attempts = []
+        def ready(home):
+            nonce = popen.call_args.kwargs['env']['SHINOBU_SUITE_START_NONCE']
+            attempts.append(None)
+            return {'pid': 202, 'pid_alive': len(attempts) != 2, 'state': 'running',
+                    'start_nonce': 'stale' if len(attempts) == 1 else nonce}
+        with patch.object(cli.subprocess, 'Popen', return_value=child) as popen, \
+                patch.object(cli.threading, 'Thread'), patch.object(cli.time, 'sleep'), \
+                patch.object(cli, 'status', side_effect=ready):
+            self.assertEqual(cli._start_background(args, self.home)['pid'], 202)
+            self.assertEqual(len(attempts), 3)
+            child.poll.assert_called()
+        child.poll.return_value = 1
+        child.returncode = 1
+        with patch.object(cli.subprocess, 'Popen', return_value=child), \
+                patch.object(cli.threading, 'Thread'), patch.object(cli, 'status', return_value={}):
+            with self.assertRaisesRegex(RuntimeError, 'daemon exited 1'):
+                cli._start_background(args, self.home)
+
+    def test_doctor_reports_missing_core_and_lifecycle_remains_available(self):
+        from shinobu_suite import cli
+        from shinobu_suite.process import initialize, status
+        initialize(self.home)
+        original = cli.importlib.import_module
+        def missing(name):
+            if name == 'reiji_maigo':
+                raise ModuleNotFoundError('missing reiji_maigo')
+            return original(name)
+        with patch.object(cli.importlib, 'import_module', side_effect=missing):
+            result = cli.doctor(self.home)
+            self.assertFalse(result['ok'])
+            self.assertFalse(result['cores']['reiji_maigo']['importable'])
+            self.assertTrue(result['cores']['shinobu_core']['importable'])
+            self.assertEqual(status(self.home)['state'], 'stopped')
+            self.assertEqual(cli.stop(self.home)['state'], 'stopped')
+
+    def test_shell_scripts_use_lf(self):
+        for name in ('app.sh', 'install.sh'):
+            with self.subTest(script=name):
+                self.assertNotIn(b'\r', (ROOT / 'scripts' / name).read_bytes())
+
+    def test_missing_all_cores_in_fresh_process_is_diagnostic(self):
+        script = '''
+import importlib.abc, json, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+class MissingCores(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.split('.')[0] in ('shinobu_core', 'reiji_maigo', 'rasen_fuukin', 'jizaihou'):
+            raise ModuleNotFoundError('missing ' + fullname)
+sys.meta_path.insert(0, MissingCores())
+from shinobu_suite import cli, runtime
+from shinobu_suite.process import initialize, status
+home = Path(sys.argv[2])
+initialize(home)
+result = cli.doctor(home)
+assert not result['ok']
+assert all(not info['importable'] for info in result['cores'].values())
+assert runtime.select_frontend()['mode'] == 'unavailable'
+assert status(home)['state'] == cli.stop(home)['state'] == 'stopped'
+for command in ('start', 'app'):
+    assert cli.main([command, '--home', str(home), '--port', '0', '--json']) == 1
+assert not (home / 'runtime/pid.lock').exists()
+'''
+        result = subprocess.run([sys.executable, '-I', '-B', '-W', 'error::ResourceWarning', '-c',
+                                 script, str(ROOT), str(self.home)], cwd=self.base,
+                                capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn('ResourceWarning', result.stderr)
+        self.assertIn('Missing core modules:', result.stdout)
+        self.assertIn('shinobu/shinobu-public', result.stdout)
+
+    def test_installed_wheel_discovers_workspace_and_skips_site_packages_scan(self):
+        import suite_build
+        import zipfile
+        installed = self.base / 'site-packages'
+        installed.mkdir()
+        wheel = suite_build.build_wheel(self.base)
+        with zipfile.ZipFile(self.base / wheel) as archive:
+            archive.extractall(installed)
+        # This content belongs to an unrelated installed distribution.
+        (installed / 'third_party.py').write_text('urllib' + '.request', encoding='utf-8')
+        ws = self.base / 'workspace'
+        for directory, package in (('shinobu', 'shinobu_core'), ('reiji-maigo', 'reiji_maigo'),
+                                   ('rasen-fuukin', 'rasen_fuukin'), ('jizaihou', 'jizaihou')):
+            path = ws / directory / package
+            path.mkdir(parents=True)
+            (path / '__init__.py').write_text("__version__ = 'fixture'", encoding='utf-8')
+        script = '''
+import json, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from shinobu_suite.cli import doctor
+from shinobu_suite.process import initialize
+home = Path(sys.argv[2])
+initialize(home)
+result = doctor(home)
+assert result['ok'], result
+assert result['pollution'] == [], result
+import shinobu_core
+assert Path(shinobu_core.__file__).parent.parent.name == 'shinobu'
+print(json.dumps(result))
+'''
+        (ws / 'mystes').mkdir()
+        for source in ('env', 'cwd', 'cwd_parent'):
+            with self.subTest(source=source):
+                env = dict(self.env)
+                env.pop('MYSTES_WORKSPACE', None)
+                if source == 'env':
+                    env['MYSTES_WORKSPACE'] = str(ws)
+                cwd = self.base if source == 'env' else ws if source == 'cwd' else ws / 'mystes'
+                result = subprocess.run([sys.executable, '-I', '-B', '-W', 'error::ResourceWarning',
+                                         '-c', script, str(installed), str(self.home)], cwd=cwd, env=env,
+                                        capture_output=True, text=True, timeout=20)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertNotIn('ResourceWarning', result.stderr)
+
+    def test_app_initializes_reuses_and_recovers_stale_lock_without_secrets(self):
+        self.addCleanup(self.cli, 'stop')
+        first = self.cli('app', '--port', '0', '--no-open')
+        self.assertTrue((self.home / 'suite.json').is_file())
+        self.assertEqual((first['started'], first['reused'], first['mode']), (True, False, 'none'))
+        self.assertEqual(first['frontend']['mode'], 'external')
+        self.assertEqual(Path(first['frontend']['directory']).resolve(), (ROOT / 'frontend').resolve())
+        self.assertEqual(self.request(first, '/')[1], (ROOT / 'frontend/index.html').read_bytes())
+        import quad_fusion
+        from shinobu_core.ui.web_console import render_console_html
+        self.assertEqual(self.request(first, '/ui')[1].decode(), render_console_html())
+        token = json.loads((self.home / 'shinobu/runtime/endpoint.json').read_text())['token']
+        self.assertNotIn(token, json.dumps(first))
+        self.assertNotIn('#token=', json.dumps(first))
+        self.assertEqual(first['url'], f"http://127.0.0.1:{first['port']}")
+        second = self.cli('app', '--no-open')
+        self.assertEqual((second['started'], second['reused'], second['pid']), (False, True, first['pid']))
+        self.assertEqual(second['target_path'], '/')
+        self.cli('stop')
+        (self.home / 'runtime/pid.lock').write_text('{"pid": -1}', encoding='utf-8')
+        third = self.cli('app', '--port', '0', '--no-open')
+        self.assertTrue(third['started'])
+        self.assertTrue(third['pid_alive'])
+        self.assertNotEqual(third['pid'], first['pid'])
+        self.assertEqual(third['frontend']['mode'], 'external')
+        log = (self.home / 'daemon.log').read_text(encoding='utf-8')
+        self.assertNotIn('ResourceWarning', log)
+        self.assertNotIn(token, log)
+
+    def test_app_rejects_invalid_bind_and_endpoint_and_redacts_launch_errors(self):
+        from shinobu_suite import cli, launcher
+        for args in (('--host', '0.0.0.0'), ('--port', '-1'), ('--port', '65536')):
+            self.cli('app', *args, '--no-open', ok=False)
+        self.assertFalse(self.home.exists())
+        state = self.start()
+        path = self.home / 'shinobu/runtime/endpoint.json'
+        original = json.loads(path.read_text())
+        try:
+            for field, value in (('host', 'example.com'), ('pid', -1), ('token', '')):
+                with self.subTest(field=field):
+                    path.write_text(json.dumps({**original, field: value}), encoding='utf-8')
+                    result = self.cli('app', '--no-open', ok=False)
+                    self.assertNotIn(original['token'], json.dumps(result))
+            path.write_text(json.dumps(original), encoding='utf-8')
+            output = io.StringIO()
+            with patch.object(launcher, 'open_app_window', side_effect=OSError(original['token'])), redirect_stdout(output):
+                self.assertEqual(cli.main(['app', '--home', str(self.home), '--json']), 1)
+            self.assertNotIn(original['token'], output.getvalue())
+            self.assertIn('browser', output.getvalue())
+            self.assertEqual(self.cli('status')['pid'], state['pid'])
+        finally:
+            path.write_text(json.dumps(original), encoding='utf-8')
+
+    def test_app_and_daemon_reject_occupied_port(self):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as occupied:
+            if hasattr(socket, 'SO_REUSEADDR'):
+                occupied.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            occupied.bind(('127.0.0.1', 0))
+            occupied.listen(1)
+            port = occupied.getsockname()[1]
+            app_error = self.cli('app', '--port', str(port), '--no-open', ok=False)
+            self.assertIn(f'port {port}', app_error['error'])
+            self.assertFalse(self.home.exists())
+            bg_error = self.cli('start', '--port', str(port), ok=False)
+            self.assertIn(f'port {port}', bg_error['error'])
+            fg_error = self.cli('start', '--foreground', '--port', str(port), ok=False)
+            self.assertIn(f'port {port}', fg_error['error'])
+            self.assertFalse((self.home / 'runtime/pid.lock').exists())
+
+    def test_launch_url_boundaries(self):
+        from shinobu_suite.launcher import build_launch_url
+        self.assertEqual(build_launch_url('http://127.0.0.1:1234/', 'a/b +#'),
+                         'http://127.0.0.1:1234/#token=a%2Fb%20%2B%23')
+        self.assertEqual(build_launch_url('http://localhost:1234', 'secret'),
+                         'http://localhost:1234/#token=secret')
+        self.assertEqual(build_launch_url('http://[::1]:1234', 'secret'),
+                         'http://[::1]:1234/#token=secret')
+        for url in ('http://example.com', 'http://127.0.0.1.example.com', 'file:///tmp',
+                    'http://user@localhost', 'http://localhost/?x=1', 'http://localhost/#old',
+                    'http://localhost:99999', 'http://localhost/path'):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                build_launch_url(url, 'secret')
+        for token in ('', ' ', None):
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                build_launch_url('http://localhost', token)
+
+    def test_app_browser_launch_and_fallback(self):
+        from shinobu_suite import launcher
+        url = 'http://127.0.0.1:1234/#token=secret'
+        with patch.object(launcher, 'find_chromium_app_browser', return_value=('msedge', 'edge.exe')) as find, \
+                patch.object(launcher.subprocess, 'Popen') as popen, \
+                patch.object(launcher.threading, 'Thread') as thread, \
+                patch.object(launcher.webbrowser, 'open', return_value=True) as browser:
+            self.assertEqual(launcher.open_app_window(url), {'opened': True, 'mode': 'app', 'browser': 'msedge'})
+            self.assertEqual(popen.call_args.args[0], ['edge.exe', '--app=' + url, '--new-window'])
+            for key in ('stdin', 'stdout', 'stderr'):
+                self.assertEqual(popen.call_args.kwargs[key], subprocess.DEVNULL)
+            if os.name == 'nt':
+                self.assertEqual(popen.call_args.kwargs['creationflags'],
+                                 subprocess.DETACHED_PROCESS | subprocess.CREATE_NO_WINDOW)
+            else:
+                self.assertTrue(popen.call_args.kwargs['start_new_session'])
+            thread.assert_called_once_with(target=popen.return_value.wait, daemon=True)
+            thread.return_value.start.assert_called_once()
+            find.reset_mock()
+            self.assertEqual(launcher.open_app_window(url, browser_only=True)['mode'], 'browser')
+            find.assert_not_called()
+            browser.assert_called_once_with(url)
+            browser.reset_mock()
+            find.return_value = (None, None)
+            browser.return_value = False
+            self.assertFalse(launcher.open_app_window(url)['opened'])
+            browser.assert_called_once_with(url)
+            find.reset_mock()
+            browser.reset_mock()
+            self.assertEqual(launcher.open_app_window(url, no_open=True),
+                             {'opened': False, 'mode': 'none', 'browser': None})
+            find.assert_not_called()
+            browser.assert_not_called()
+
+    def test_browser_discovery_across_platforms(self):
+        from shinobu_suite import launcher
+        with patch.object(launcher.sys, 'platform', 'win32'), \
+                patch.object(launcher.shutil, 'which', return_value=None), \
+                patch.dict(os.environ, {'PROGRAMFILES': '', 'PROGRAMFILES(X86)': '',
+                                        'LOCALAPPDATA': str(self.base)}, clear=True):
+            executable = self.base / 'Google/Chrome/Application/chrome.exe'
+            executable.parent.mkdir(parents=True)
+            executable.touch()
+            self.assertEqual(launcher.find_chromium_app_browser(), ('chrome', str(executable)))
+        with patch.object(launcher.sys, 'platform', 'darwin'), \
+                patch.object(launcher.Path, 'is_file', return_value=True):
+            name, path = launcher.find_chromium_app_browser()
+            self.assertEqual(name, 'msedge')
+            self.assertEqual(Path(path), Path('/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'))
+        with patch.object(launcher.sys, 'platform', 'linux'), \
+                patch.object(launcher.shutil, 'which', side_effect=lambda name: '/bin/chromium' if name == 'chromium' else None):
+            self.assertEqual(launcher.find_chromium_app_browser(), ('chromium', '/bin/chromium'))
+        with patch.object(launcher.sys, 'platform', 'win32'), \
+                patch.object(launcher.shutil, 'which', return_value='edge.exe'):
+            self.assertEqual(launcher.find_chromium_app_browser(), ('msedge', 'edge.exe'))
+        with patch.object(launcher.sys, 'platform', 'linux'), \
+                patch.object(launcher.shutil, 'which', return_value=None):
+            self.assertEqual(launcher.find_chromium_app_browser(), (None, None))
+
+    def test_lifecycle_default_frontend_and_read_only_pulse(self):
         initial = self.cli('init')
         config = self.home / 'suite.json'
         config.write_text('{"custom": true}', encoding='utf-8')
@@ -62,12 +337,13 @@ class SuiteTests(unittest.TestCase):
         self.assertFalse(self.cli('status')['pid_alive'])
         state = self.start()
         self.assertTrue(state['pid_alive'])
-        self.assertEqual(state['frontend']['mode'], 'builtin')
+        self.assertEqual(state['frontend']['mode'], 'external')
         self.assertEqual(self.request(state, '/health')[0], 200)
         self.assertEqual(self.request(state, '/health', auth=False)[0], 401)
         import quad_fusion
         from shinobu_core.ui.web_console import render_console_html
-        self.assertEqual(self.request(state, '/')[1].decode(), render_console_html())
+        self.assertEqual(self.request(state, '/')[1], (ROOT / 'frontend/index.html').read_bytes())
+        self.assertEqual(self.request(state, '/ui')[1].decode(), render_console_html())
         self.assertEqual(self.request(state, '/api/suite/pulse', auth=False)[0], 401)
         # Read-only means no file creation, data change, or mtime change, including WAL.
         def files():
@@ -78,7 +354,7 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(code, 200, body)
         pulse = json.loads(body)
         self.assertEqual(set(pulse['cores']), {'shinobu', 'reiji', 'rasen', 'jizai'})
-        self.assertEqual(pulse['frontend'], 'builtin')
+        self.assertEqual(pulse['frontend'], 'external')
         self.assertIn('active_episode_id', pulse)
         self.assertEqual(before, files())
         # A stale JRP announcement must survive a strictly read-only pulse request.
@@ -181,7 +457,8 @@ class SuiteTests(unittest.TestCase):
                     process.wait(timeout=15)
 
     def test_frontend_priority_and_symlink_boundary(self):
-        from shinobu_suite.runtime import select_frontend, static_file
+        from shinobu_suite.runtime import select_frontend
+        from shinobu_core.ui.frontend_slot import static_file
         first, second = self.base / 'first', self.base / 'second'
         for directory in (first, second):
             directory.mkdir()
@@ -194,11 +471,11 @@ class SuiteTests(unittest.TestCase):
             self.assertIsNone(static_file(first, '/link.html'))
 
     def test_native_frontend_slot_reuse(self):
-        from shinobu_suite import runtime
-        from shinobu_core.ui import frontend_slot
-        self.assertNotIn('_write_endpoint_file', runtime.SuiteDaemon.__dict__)
-        self.assertIs(runtime.static_file, frontend_slot.static_file)
-        self.assertNotIn('do_HEAD', runtime.SuiteHandler.__dict__)
+        from shinobu_suite import daemon
+        from shinobu_core.server.daemon import DaemonServer
+        self.assertTrue(issubclass(daemon.SuiteDaemon, DaemonServer))
+        self.assertNotIn('_write_endpoint_file', daemon.SuiteDaemon.__dict__)
+        self.assertNotIn('do_HEAD', daemon.SuiteHandler.__dict__)
 
     def test_status_tolerates_transient_empty_lock_and_access_denied_pid(self):
         from shinobu_suite.process import initialize, pid_alive, status
@@ -289,6 +566,7 @@ class SuiteTests(unittest.TestCase):
         fixture.mkdir()
         (fixture / 'pyproject.toml').write_bytes((ROOT / 'pyproject.toml').read_bytes())
         (fixture / 'LICENSE').write_bytes((ROOT / 'LICENSE').read_bytes())
+        (fixture / 'shinobu_suite').mkdir()
         forbidden = ('acerola' + '_orion', 'acerola' + '-orion', 'urllib' + '.request',
                      'c:' + '\\users\\')
         for name in ('README.md', 'README_ZH.md', 'JOINT_PROTOCOL.md', 'JOINT_PROTOCOL_ZH.md',
@@ -357,12 +635,13 @@ class SuiteTests(unittest.TestCase):
         from concurrent.futures import ThreadPoolExecutor
         import threading
         import quad_fusion
-        from shinobu_suite import runtime
+        from shinobu_suite import daemon as runtime
+        from shinobu_suite.runtime import select_frontend
         from shinobu_core.runtime.state_machine import PetStateMachine
         with quad_fusion.open_quad_fusion(self.home) as session:
             daemon = runtime.SuiteDaemon(session.orchestrator, PetStateMachine(), port=0, home=self.home / 'shinobu')
             daemon.session = session
-            daemon.frontend = runtime.select_frontend()
+            daemon.frontend = select_frontend()
             daemon.stop_event = threading.Event()
             state = daemon.start(start_heartbeat=False)
             try:
@@ -389,21 +668,29 @@ class SuiteTests(unittest.TestCase):
         import zipfile
         import suite_build
         required = {'LICENSE', 'README.md', 'README_ZH.md', 'JOINT_PROTOCOL.md', 'JOINT_PROTOCOL_ZH.md'}
+        required.update({'shinobu_suite/launcher.py', 'shinobu_suite/daemon.py', 'shinobu_suite/discovery.py'})
         required.update(path.relative_to(ROOT).as_posix()
-                        for path in (ROOT / 'frontend').rglob('*') if path.is_file())
+                        for path in (ROOT / 'frontend').rglob('*')
+                        if path.is_file() and '_versions' not in path.parts)
         dist = self.base / 'dist'
         dist.mkdir()
         wheel_name = suite_build.build_wheel(dist)
         sdist_name = suite_build.build_sdist(dist)
         self.assertEqual(wheel_name, suite_build.STEM + '-py3-none-any.whl')
         with zipfile.ZipFile(dist / wheel_name) as archive:
-            self.assertFalse(required - set(archive.namelist()), 'wheel missing required files')
+            wheel_names = set(archive.namelist())
+            self.assertFalse(required - wheel_names, 'wheel missing required files')
+            self.assertFalse([n for n in wheel_names if '_versions/' in n], 'wheel leaked _versions backups')
             metadata = archive.read(suite_build.INFO + '/METADATA').decode('utf-8')
             self.assertIn('License-Expression: PolyForm-Noncommercial-1.0.0 AND MIT\n', metadata)
             self.assertIn('License-File: LICENSE\n', metadata)
         with tarfile.open(dist / sdist_name, 'r:gz') as archive:
             names = {name.removeprefix(suite_build.STEM + '/') for name in archive.getnames()}
             self.assertFalse(required - names, 'sdist missing required files')
+            self.assertFalse([n for n in names if '_versions/' in n], 'sdist leaked _versions backups')
+            self.assertTrue({'scripts/Mystes.cmd', 'scripts/Stop-Mystes.cmd', 'scripts/app.ps1',
+                             'scripts/app.sh', 'scripts/install.sh', 'scripts/find-python.ps1'} <= names,
+                            'sdist missing launch/install scripts')
             self.assertIn('PKG-INFO', names)
             with archive.extractfile(suite_build.STEM + '/PKG-INFO') as pkg_info:
                 metadata = pkg_info.read().decode('utf-8')

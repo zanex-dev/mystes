@@ -92,13 +92,18 @@ Install the four microkernels separately (or place sibling checkouts beside this
 # 2. Run health & clean-room diagnostics
 python -B -m shinobu_suite doctor --home .\.suite-home --json
 
-# 3. Start the local loopback daemon (optional external frontend via --frontend-dir)
-python -B -m shinobu_suite start --home .\.suite-home --port 18790 --json
+# 3. Daily app launch (auto-starts/reuses the daemon and serves the new 4-theme frontend/ by default)
+python -B -m shinobu_suite app --home .\.suite-home
 
 # 4. Inspect status or stop gracefully
 python -B -m shinobu_suite status --home .\.suite-home --json
 python -B -m shinobu_suite stop --home .\.suite-home --json
 ```
+
+- **Which one to launch for daily use**: Use `shinobu_suite app`, double-click `scripts/Mystes.cmd` on Windows (`scripts/Stop-Mystes.cmd` to stop; `.\scripts\app.ps1 -CreateShortcut` for Desktop shortcuts), or run `./scripts/app.sh` on macOS/Linux (`--stop` to stop) — this opens the **bundled new 4-theme companion frontend (`frontend/`)** by default. Closing the window leaves the daemon running; use the stop entry to shut down.
+- **All launch paths use the same frontend**: `app`, headless `start`, and the scripts serve `frontend/` by default. Use `--frontend-dir <DIR>` to override it, `--browser` for a normal tab, or `--no-open` to start without opening a window.
+
+On Windows, `install.ps1` installs and initializes; specifying `-Port` or `-FrontendDir` also launches `app.ps1` (`-Foreground` selects `start.ps1 -Foreground`). On macOS/Linux, run `./scripts/install.sh`, then `./scripts/app.sh`, or `./scripts/install.sh --start --port 0`. Both platforms require Python 3.15+ and pip, prefer repository/activated virtual environments, and install with `--no-deps --no-build-isolation`. Installed wheels discover sibling checkouts from the working directory or `MYSTES_WORKSPACE` (their parent directory); `doctor` reports missing cores without crashing.
 
 ### Pluggable External Frontend Slot (`JP-9`)
 
@@ -106,7 +111,7 @@ Mystes directly reuses `shinobu-core`'s native `shinobu_core.ui.frontend_slot` a
 
 1. `--frontend-dir <DIR>`
 2. `SHINOBU_FRONTEND_DIR` environment variable
-3. Bundled [`frontend/manifest.json`](frontend/manifest.json) (`"active": true` opt-in; defaults to `false`)
+3. Bundled [`frontend/manifest.json`](frontend/manifest.json) (`"active": true` by default)
 4. Automatic fallback to Shinobu's built-in console (`render_console_html()`) for inactive, missing, damaged, or unsafe configuration
 
 `/ui` always opens the built-in emergency console. Static traversal rejection (`403`), Windows-safe MIME, `HEAD`, and single-range `206` / `416` come directly from the core. The suite's frontend delta is the bundled [`frontend/manifest.json`](frontend/manifest.json) entry and Bearer-authenticated, zero-write `GET /api/suite/pulse`; compatible frontends hide that optional view on standalone `404`. See [`JOINT_PROTOCOL.md` — JP-9](JOINT_PROTOCOL.md#jp-9-external-frontend-slot-protocol) for the suite contract.

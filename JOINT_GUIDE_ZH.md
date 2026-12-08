@@ -77,31 +77,40 @@ cd mystes
 .\scripts\install.ps1
 ```
 
-**macOS / Linux（2 行命令）：**
+**macOS / Linux：**
 
 ```bash
 cd mystes
-python3 -B -m pip install --no-deps --no-build-isolation -e .
-python3 -B -m shinobu_suite init --home ./.suite-home
+./scripts/install.sh
 ```
 
-> 说明：`install.ps1` 会在 `mystes` 目录下新建一个被 `.gitignore` 自动忽略的 `.suite-home/` 数据目录，不会污染仓库。
+> 两端安装脚本均要求 Python 3.15+ 和 pip，优先仓内及已激活的虚拟环境，固定使用 `--no-deps --no-build-isolation` 安装，并初始化 Git 已忽略的 `.suite-home/`；可用 `-SuiteHome` / `--home` 改目录。Windows 传 `-Port` / `-FrontendDir` 时联动 `app.ps1`，只有 `-Foreground` 才联动 `start.ps1 -Foreground`；macOS/Linux 用 `./scripts/install.sh --start --port 0` 安装后联动 `app.sh`。非 editable 安装也可经 cwd 或 `MYSTES_WORKSPACE` 发现同级核仓，缺核时由 `doctor` 给出诊断。
 
-### 第 3 步：体检 → 启动 → 关机
+### 第 3 步：体检 → 一键打开应用 → 关机
 
 ```powershell
 # 1. 体检：看到 "ok": true 且四核都是 "importable": true 就成功了
 python -B -m shinobu_suite doctor --home ./.suite-home --json
 
-# 2. 启动本地后台（仅监听 127.0.0.1，不暴露到公网）
-python -B -m shinobu_suite start --home ./.suite-home --port 18790 --json
+# 2. 自动初始化、按需启动或复用后台，并打开应用窗口
+python -B -m shinobu_suite app --home ./.suite-home
 
 # 3. 随时查状态或优雅停机
 python -B -m shinobu_suite status --home ./.suite-home --json
 python -B -m shinobu_suite stop --home ./.suite-home --json
 ```
 
-启动成功后，浏览器打开 `http://127.0.0.1:18790` 即可看到控制台；程序接口所需的本地 Bearer Token 存放在 `.suite-home/shinobu/runtime/endpoint.json`（只限本机读取，勿外传）。
+**Windows：**双击 `scripts/Mystes.cmd` 打开，双击 `scripts/Stop-Mystes.cmd` 停机；PowerShell 可直接运行 `.\scripts\app.ps1`，加 `-CreateShortcut` 创建指向 CMD 入口的桌面快捷方式，保留错误可见性。**macOS / Linux：**运行 `./scripts/app.sh`，用 `./scripts/app.sh --stop` 停机。
+
+优先使用已安装的 Edge/Chrome/Brave 应用窗口（Linux 也支持 Chromium），找不到则自动打开默认浏览器，并**默认直接加载随包新版四主题伴侣前端（`frontend/`）**——这就是日常正常使用应该拉起的界面。
+
+`app`、无头 `start` 和全部脚本均默认提供新版 `frontend/`。`--browser` 打开普通标签页，`--no-open` 只启动后台，`--frontend-dir <DIR>` 显式挂载其他界面。已有后台要换端口或前端时，先停机再打开；关闭窗口后后台仍运行，请用停机入口退出。凭据留在本机 `.suite-home/shinobu/runtime/endpoint.json`，启动输出不包含 token。
+
+### 想要系统托盘 / 全局快捷键 / Tauri 或 pywebview 独立桌面壳？直接把这段发给 AI
+
+```text
+请为 Mystes（shinobu-suite）建立独立桌面壳项目，提供系统托盘和全局快捷键，按需选择 Tauri 或 pywebview。先读 AGENTS.md、JOINT_PROTOCOL.md JP-9 和上游 Shinobu 的 FRONTEND_PROTOCOL.md。不要修改任何上游微内核，也不要给 Mystes 加依赖；壳的依赖放在独立项目。已有后台就复用，否则用独立 --home 启动 shinobu-suite 并记录自己启动的 PID。从 <home>/shinobu/runtime/endpoint.json 读取实际端口和 token，校验 PID 匹配且 host 为 127.0.0.1，只通过本地窗口 URL 的 #token= 传入经过 URL 编码的 token，立即转入 sessionStorage 并清除敏感片段，禁止记录日志或持久化 token。保留 Bearer HTTP/SSE、--frontend-dir 插槽和 /ui 急救入口。退出时只优雅停止本壳亲自启动且 PID 仍匹配的后台，不得停止复用的后台。
+```
 
 ---
 
@@ -150,7 +159,7 @@ $env:SHINOBU_FRONTEND_DIR = '/path/to/my-frontend'
 python -B -m shinobu_suite start --home ./.suite-home --port 18790 --json
 ```
 
-3. **保存为默认皮肤**：将可直接使用的前端文件放进本仓 `frontend/`，把 [`frontend/manifest.json`](frontend/manifest.json) 的 `"active"` 改成 `true`，正常启动即可；改回 `false` 就关闭。单装 Shinobu 的默认文件夹在 `<SHINOBU_HOME>/frontend/`，使用其中的 `manifest.json`；命令行参数和环境变量两边完全通用。
+3. **使用随包前端**：本仓 `frontend/` 已通过 [`frontend/manifest.json`](frontend/manifest.json) 的 `"active": true` 默认启用，正常启动即可。单装 Shinobu 的默认文件夹在 `<SHINOBU_HOME>/frontend/`，使用其中的 `manifest.json`；命令行参数和环境变量两边通用。
 
 优先级是 **参数 > 环境变量 > 默认清单 > 内建页面**。换目录前先执行 `python -B -m shinobu_suite stop --home ./.suite-home --json`，再重新启动。入口缺失/不安全，或默认清单缺失、损坏、未开启时，都会自动回到内建页面。随时访问 **[http://127.0.0.1:18790/ui](http://127.0.0.1:18790/ui)** 就能秒回内置保底界面（改过端口就用实际端口）。
 

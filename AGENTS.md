@@ -68,21 +68,29 @@ git clone https://github.com/zanex-dev/jizaihou
      ```
    - macOS / Linux / manual (from repo root):
      ```bash
-     python3 -B -m pip install --no-deps --no-build-isolation -e .
-     python3 -B -m shinobu_suite init --home "<SUITE_HOME>" --json
+     ./scripts/install.sh --home "<SUITE_HOME>"
      ```
 2. **Run Diagnostics**:
    ```bash
    python -B -m shinobu_suite doctor --home "<SUITE_HOME>" --json
    ```
    Assert: `ok == true`, `pollution == []`, `single_writer.ok == true`, and all 4 entries in `cores` have `importable == true`.
-3. **Start Daemon** (only if user requested a live daemon):
-   ```bash
-   python -B -m shinobu_suite start --home "<SUITE_HOME>" --port 18790 --json
-   ```
-   Optional frontend slot: append `--frontend-dir "<FRONTEND_DIR>"`.
-   Assert: JSON returns `state == "running"` and `pid_alive == true`.
+3. **Launch App (Daily Default) or Headless Daemon (Dev/Test Only)** (only if user requested a live instance):
+   - **Daily user launch (recommended — serves the new bundled `frontend/` by default)**:
+     ```bash
+     python -B -m shinobu_suite app --home "<SUITE_HOME>"
+     ```
+     Windows: double-click `scripts/Mystes.cmd` / `scripts/Stop-Mystes.cmd`, or run `.\scripts\app.ps1 -CreateShortcut` for Desktop shortcuts. macOS/Linux: `./scripts/app.sh` / `./scripts/app.sh --stop`.
+     Override frontend with `--frontend-dir` or `SHINOBU_FRONTEND_DIR`; `--no-open` skips the browser window. Closing an app window leaves the daemon running; use `stop` for graceful shutdown. App output never exposes the token.
+   - **Headless daemon (development/automation)**:
+     ```bash
+     python -B -m shinobu_suite start --home "<SUITE_HOME>" --port 18790 --json
+     ```
+     `app`, `start`, and all scripts serve bundled `frontend/` by default (`"active": true`); use `--frontend-dir "<FRONTEND_DIR>"` to override it.
+     Assert: JSON returns `state == "running"` and `pid_alive == true`.
    Runtime credentials file (do not echo secret token into public logs): `<SUITE_HOME>/shinobu/runtime/endpoint.json`.
+
+Both installers require Python 3.15+ and pip and prefer repo-local then activated virtual environments. Windows `install.ps1 -Port` / `-FrontendDir` launches `app.ps1`; only `-Foreground` selects `start.ps1 -Foreground`. macOS/Linux `install.sh --start` launches `app.sh`. Shortcuts created by `app.ps1 -CreateShortcut` target the CMD entries with visible errors. For installed wheels, discovery also checks cwd, its parent, and `MYSTES_WORKSPACE`; `doctor` reports missing cores and scans pollution only in a confirmed source checkout. Use an isolated temporary home and `--port 0` for verification of an occupied workspace.
 
 ### Branch A — Mode A External MCP Client
 
@@ -118,8 +126,8 @@ Run all 3 checks from the repository root with zero skipped steps:
 
 ```bash
 python -B -W error::ResourceWarning smoke_quad_fusion.py
-python -B -W error::ResourceWarning -m unittest tests/test_suite.py -v
-python -B -m shinobu_suite doctor --home "<SUITE_HOME>" --json
+python -B -W error::ResourceWarning -m unittest discover -s tests -v
+python -B -W error::ResourceWarning -m shinobu_suite doctor --home "<SUITE_HOME>" --json
 ```
 
 Pass criteria (do **not** claim completion if any check fails):
@@ -127,7 +135,7 @@ Pass criteria (do **not** claim completion if any check fails):
 - `tests/test_suite.py` passes all tests with `OK` and 0 `ResourceWarning` (exit 0).
 - `doctor --json` returns `"ok": true` and `"pollution": []` (exit 0).
 
-*(In Verify-Only mode, initialize `<SUITE_HOME>` in the OS temp directory and delete it afterward so the repository stays clean.)*
+*(In Verify-Only mode, initialize `<SUITE_HOME>` in an isolated temporary directory inside the authorized workspace and delete it afterward.)*
 
 ---
 
