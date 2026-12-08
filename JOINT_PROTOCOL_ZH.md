@@ -1,11 +1,12 @@
 # 四核联合协议（`JP-1`–`JP-10`）
 
 <p align="center">
-  <a href="JOINT_PROTOCOL.md">English</a> · <strong>简体中文</strong> · <a href="README_ZH.md">README</a> · <a href="configs/mcp_client_readonly.json">Mode A 只读配置</a> · <a href="configs/mcp_client_full.json">Mode A 完整配置</a> · <a href="configs/shinobu_inbound_mcp.json">Shinobu 入站配置</a>
+  <a href="JOINT_PROTOCOL.md">English</a> · <strong>简体中文</strong> · <a href="README_ZH.md">README</a> · <a href="configs/mcp_client_readonly.json">Mode A 只读配置</a> · <a href="configs/mcp_client_full.json">Mode A 完整配置</a> · <a href="configs/shinobu_inbound_mcp.json">Shinobu 入站配置</a> · <a href="LICENSE">许可证</a>
 </p>
 
-> **协议基线**：`zanex-dev/mystes`（`shinobu-suite`）**`v0.1.0`** · Python **`>=3.15`** · 核心依赖：**`[]`（纯标准库）**
-> **双许可分离**：本协议规范（`JOINT_PROTOCOL.md`、`JOINT_PROTOCOL_ZH.md`）、MCP 配置模板（`configs/*.json`）与 `frontend/manifest.json` 插槽规范以 **`CC0-1.0 OR MIT`** 双许可开放，允许任何开源或商业客户端、外置前端与桥接层零法务顾虑地实现本协议；套件运行源码（`shinobu_suite/`、`quad_fusion.py`、`smoke_quad_fusion.py`、`suite_build.py`、`scripts/`、`tests/`）及各上游微内核源码均受 **`PolyForm-Noncommercial-1.0.0`**（[`LICENSE`](LICENSE)）保护。
+> **契约基线**：`shinobu-suite` **`v0.1.0`** · **作者**：[`琢玹 (zanex-dev)`](https://github.com/zanex-dev) · **源仓**：[`zanex-dev/mystes`](https://github.com/zanex-dev/mystes) · **运行环境**：Python `>=3.15`（`dependencies = []`） · **CLI**：`shinobu-suite`
+> **双许可边界**：本仓公开协议规范文档（`*PROTOCOL*.md`）、MCP 配置模板（`configs/*.json`）与前端槽位 Schema（`frontend/manifest.json`）按纯 [MIT](https://spdx.org/licenses/MIT.html) 条款开放，复制或再分发本协议规范、模板及其实质部分时须保留版权与许可声明。除上述白名单及自带声明的第三方材料外，其余全部文件均受 **`PolyForm-Noncommercial-1.0.0`** 非商业源码可见许可（[`LICENSE`](LICENSE)）约束；超出 Permitted Purpose 的使用须事先取得 zanex-dev 书面授权。`frontend/` 除 `manifest.json` 外的全部实现属于 PolyForm NC。
+> **MIT 署名**：Copyright (c) 2026 zanex-dev。再分发时须保留版权与许可声明。
 
 本规范定义四座正交微内核合体运行时的跨核线缆契约、资源所有权不变量、无头守护进程保证、可插拔外置前端插槽以及可选外围生态边界：
 
@@ -43,7 +44,7 @@ Mode A 与 Mode B 是面向同一数据目录的**互斥资源归属方式**，�
 
 | 仓库 / 分发包 | 基线版本 | 核心职责 | CLI / Home 环境变量 |
 | :--- | :---: | :--- | :--- |
-| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu)（`shinobu-core`） | `1.5.0` | 宿主编排、冻结 L0 前缀、尾部追加对话记忆、HTTP/SSE | `shinobu` / `SHINOBU_HOME` |
+| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu)（`shinobu-core`） | `1.6.0` | 宿主编排、冻结 L0 前缀、尾部追加对话记忆、HTTP/SSE | `shinobu` / `SHINOBU_HOME` |
 | [`zanex-dev/reiji-maigo`](https://github.com/zanex-dev/reiji-maigo) | `0.4.0` | 双层工作记忆、双时态卡片、无损证据与三蜂整理 | `reiji` / `REIJI_MAIGO_HOME` |
 | [`zanex-dev/rasen-fuukin`](https://github.com/zanex-dev/rasen-fuukin) | `0.7.0` | 前瞻意图、只读预演沙箱、注意力闸门与尾部耳语 | `rasen` / `RASEN_FUUKIN_HOME` |
 | [`zanex-dev/jizaihou`](https://github.com/zanex-dev/jizaihou) | `0.9.0` | 受控四级执行瀑布流、JRP/1.1 状态槽与 0-Token 信号 | `jizai` / `JIZAIHOU_HOME` |
@@ -145,7 +146,7 @@ Mode A 与 Mode B 是面向同一数据目录的**互斥资源归属方式**，�
 
 ## JP-9: 外置前端插槽协议
 
-**上游继承声明**：前端 Harness 契约由 Shinobu 原生 [FRONTEND_PROTOCOL_ZH.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md) / [FRONTEND_PROTOCOL.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md) 权威定义，同为 **`CC0-1.0 OR MIT`** 双许可；由 `shinobu_core.ui.frontend_slot` 与 `DaemonServer` 原生实现，`shinobu-suite` 直接继承，不另起并行契约。
+**上游继承声明**：前端 Harness 契约由 Shinobu 原生 [FRONTEND_PROTOCOL_ZH.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md) / [FRONTEND_PROTOCOL.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md) 权威定义，同为 **`MIT`** 许可；由 `shinobu_core.ui.frontend_slot` 与 `DaemonServer` 原生实现，`shinobu-suite` 直接继承，不另起并行契约。
 
 继承范围包括安全静态伺服（穿越/符号链接越界返回 `403 {"error": "unsafe_or_missing_static_file"}`、Windows 安全 MIME、`HEAD`、单区间 `Range 206` / `416`）、保留路由（`/api/*`、`/v1/*`、`/v1`、`/health`、`/state`、`/events`、`/chat`、`/sleep`、`/mcp`，以及 `/ui` 永久内置兜底）、Bearer 鉴权与立即清洗 `#token=`、完整 HTTP/SSE 线缆契约。其中包括 `/chat` 与 `/events` 双通道取消及 `/api/chat/cancel`、数字/ISO `Event.ts` 鸭子解析（`LT-1`）、5×5 伴侣状态机，以及既有伴侣扩展口 `/api/compat`、`/v1/*`、`/api/avatar`、`/api/tts`、`/api/bubble`。上游显式 **Non-Goals** 同样适用：严禁前端篡改冻结 L0、注入本地向量记忆或竞争对话历史，严禁在伴侣舞台堆叠边缘状态机监控面板。
 
@@ -168,7 +169,7 @@ Mode A 与 Mode B 是面向同一数据目录的**互斥资源归属方式**，�
 
 ## JP-10: 可选生态外围、V1 适用边界、V2 扩展槽位与合规自证
 
-### 10.1 可选旁路观测与操作台 — `acerola-orion`（`v2.4.5`）
+### 10.1 可选旁路观测与操作台 — `acerola-orion`（`v2.5.0`）
 
 `acerola-orion` 仅为可选可插拔能力，绝非 suite 强依赖，且严禁在 `shinobu-core` 或 `shinobu-suite` 中直接导入。移除任意 Orion 桥接后，四座核心微内核必须继续独立可用。
 

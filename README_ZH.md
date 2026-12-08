@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Python-%3E%3D3.15%20Stdlib-3776AB" alt="Python >=3.15 标准库" />
   <img src="https://img.shields.io/badge/Core%20Deps-0-059669" alt="零第三方依赖" />
   <img src="https://img.shields.io/badge/Code-PolyForm%20NC%201.0-e11d48" alt="源码：PolyForm NC 1.0" />
-  <img src="https://img.shields.io/badge/Spec%20%26%20Templates-CC0%20%2F%20MIT-2563eb" alt="协议与模板：CC0-1.0 OR MIT" />
+  <img src="https://img.shields.io/badge/Spec%20%26%20Templates-MIT-2563eb" alt="协议与模板：MIT" />
 </p>
 
 **密斯提斯（Mystes，分发包 `shinobu-suite`）** 是面向四座零依赖 Python 3.15+ 微内核的**一键合体装配容器、无头单写守护进程、外置前端插槽**与权威 **四核联合协议（`JP-1`–`JP-10`）**。四核之间零反向硬导入，不额外引入第五协调库或第三方依赖。
@@ -28,7 +28,7 @@
   ┌─────────────────────────────────────────────────────────────────────┐
   │  shinobu-suite（Mode B 单进程显式装配 · pid.lock 单写守护进程）       │
   │                                                                     │
-  │  宿主运行时  ──► shinobu-core（v1.5.0 · 冻结 L0 · HTTP/SSE）         │
+  │  宿主运行时  ──► shinobu-core（v1.6.0 · 冻结 L0 · HTTP/SSE）         │
   │                    ├── reiji-maigo （v0.4.0 · 双层工作记忆）          │
   │                    ├── rasen-fuukin（v0.7.0 · 前瞻意图与耳语）        │
   │                    └── jizaihou    （v0.9.0 · 四级受控执行与信号）    │
@@ -48,11 +48,11 @@
 
 | 微内核仓库 | 基线版本 | 核心职责 | 单核权威契约 |
 | :--- | :---: | :--- | :--- |
-| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu)（`shinobu-core`） | `1.5.0` | 宿主编排、冻结 L0 前缀、尾部追加记忆、HTTP/SSE、原生前端插槽 | [`PROTOCOL_ZH.md`](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL_ZH.md) · [`FRONTEND_PROTOCOL_ZH.md`](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md) · [`FRONTEND_GUIDE_ZH.md`](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_GUIDE_ZH.md) |
+| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu)（`shinobu-core`） | `1.6.0` | 宿主编排、冻结 L0 前缀、尾部追加记忆、HTTP/SSE、原生前端插槽 | [`PROTOCOL_ZH.md`](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL_ZH.md) · [`FRONTEND_PROTOCOL_ZH.md`](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md) · [`FRONTEND_GUIDE_ZH.md`](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_GUIDE_ZH.md) |
 | [`zanex-dev/reiji-maigo`](https://github.com/zanex-dev/reiji-maigo) | `0.4.0` | 双层工作记忆、双时态卡片、无损证据与三蜂整理 | [`PROTOCOL_ZH.md`](https://github.com/zanex-dev/reiji-maigo/blob/main/PROTOCOL_ZH.md) |
 | [`zanex-dev/rasen-fuukin`](https://github.com/zanex-dev/rasen-fuukin) | `0.7.0` | 前瞻意图滚筒、封绝只读沙箱、VoI 耳语门控 | [`PROTOCOL_ZH.md`](https://github.com/zanex-dev/rasen-fuukin/blob/main/PROTOCOL_ZH.md) |
 | [`zanex-dev/jizaihou`](https://github.com/zanex-dev/jizaihou) | `0.9.0` | 四级受控执行瀑布流、JRP/1.1 状态槽与 0-Token 信号 | [`PROTOCOL_ZH.md`](https://github.com/zanex-dev/jizaihou/blob/main/PROTOCOL_ZH.md) |
-| **可选外围生态** | — | [`acerola-orion`](https://github.com/zanex-dev/acerola-orion)（`2.4.5`，只读遥测与统一星盘）、[`agent-blindfold`](https://github.com/zanex-dev/agent-blindfold)（`1.2.0`，向内媒体物理护盾）、[`kiss-shot`](https://github.com/zanex-dev/kiss-shot)（`1.3.0`，向外云 GPU 密文卸载） | 严格零硬导入（见 [`JP-10`](JOINT_PROTOCOL_ZH.md#jp-10-可选生态外围v1-适用边界v2-扩展槽位与合规自证)） |
+| **可选外围生态** | — | [`acerola-orion`](https://github.com/zanex-dev/acerola-orion)（`2.5.0`，只读遥测与统一星盘）、[`agent-blindfold`](https://github.com/zanex-dev/agent-blindfold)（`1.2.0`，向内媒体物理护盾）、[`kiss-shot`](https://github.com/zanex-dev/kiss-shot)（`1.3.0`，向外云 GPU 密文卸载） | 严格零硬导入（见 [`JP-10`](JOINT_PROTOCOL_ZH.md#jp-10-可选生态外围v1-适用边界v2-扩展槽位与合规自证)） |
 
 ---
 
@@ -124,7 +124,9 @@ python -B -m shinobu_suite doctor --home <已初始化的-home> --json
 
 | 范围 | 对应文件 | 许可证 |
 | :--- | :--- | :--- |
-| **联合协议规范与配置/插槽模板** | `JOINT_PROTOCOL.md`、`JOINT_PROTOCOL_ZH.md`、`configs/*.json`、`frontend/manifest.json` 规范 | **`CC0-1.0 OR MIT`** — 任何开源或商业项目均可零法务顾虑按本协议实现兼容客户端、自定义前端或桥接层。 |
-| **合体套件运行源码与脚本** | `shinobu_suite/`、`quad_fusion.py`、`smoke_quad_fusion.py`、`suite_build.py`、`scripts/`、`tests/` | **`PolyForm-Noncommercial-1.0.0`**（[`LICENSE`](LICENSE)）— 个人学习、研究与非商业用途免费开放；商业使用须事先获得作者书面授权。 |
+| **联合协议规范与配置/插槽模板** | `JOINT_PROTOCOL.md`、`JOINT_PROTOCOL_ZH.md`、`configs/*.json`、`frontend/manifest.json` 规范 | **[MIT](https://spdx.org/licenses/MIT.html)** — 复制或再分发本协议规范、模板及其实质部分时须保留版权与许可声明。Copyright (c) 2026 zanex-dev。 |
+| **全仓其余文件** | `shinobu_suite/`、`quad_fusion.py`、`smoke_quad_fusion.py`、`suite_build.py`、`scripts/`、`tests/`、`frontend/` 中除 `manifest.json` 外的全部实现及其余文件 | **`PolyForm-Noncommercial-1.0.0`**（[`LICENSE`](LICENSE)）— 非商业用途按 Permitted Purpose 条款开放；超出 Permitted Purpose 的使用须事先取得作者书面授权。 |
 
 > **底层微内核声明**：本仓库声明 `dependencies = []`。按需装配的各底层微内核（`shinobu-core`、`reiji-maigo`、`rasen-fuukin`、`jizaihou` 及可选外围仓）均各自受其仓库 `PolyForm-Noncommercial-1.0.0` 协议约束。
+
+> **外部贡献**：欢迎通过 Issue 交流与反馈；在未事先签署允许 `zanex-dev` 进行商业双许可的书面贡献者授权协议前，本仓库暂不合并外部代码 PR，也不直接采纳通过 Issue、Discussion 或其他渠道提交的外部可版权代码/文档补丁（无书面协议时仅可基于事实性问题反馈独立实现）。

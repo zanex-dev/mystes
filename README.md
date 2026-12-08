@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Python-%3E%3D3.15%20Stdlib-3776AB" alt="Python >=3.15 Stdlib" />
   <img src="https://img.shields.io/badge/Core%20Deps-0-059669" alt="0 Dependencies" />
   <img src="https://img.shields.io/badge/Code-PolyForm%20NC%201.0-e11d48" alt="Code: PolyForm NC 1.0" />
-  <img src="https://img.shields.io/badge/Spec%20%26%20Templates-CC0%20%2F%20MIT-2563eb" alt="Spec & Templates: CC0-1.0 OR MIT" />
+  <img src="https://img.shields.io/badge/Spec%20%26%20Templates-MIT-2563eb" alt="Spec & Templates: MIT" />
 </p>
 
 **Mystes** (密斯提斯, distributed as `shinobu-suite`) is the zero-dependency assembly vessel, headless single-writer daemon, external frontend slot, and authoritative **Quad-Kernel Joint Protocol** (`JP-1`–`JP-10`) connecting four orthogonal Python 3.15+ microkernels without cross-kernel hard imports or a fifth coordinator database.
@@ -28,7 +28,7 @@
   ┌─────────────────────────────────────────────────────────────────────┐
   │  shinobu-suite (Mode B Single-Process Assembly · pid.lock daemon)   │
   │                                                                     │
-  │  Host Runtime  ──► shinobu-core (v1.5.0 · Frozen L0 · HTTP/SSE)     │
+  │  Host Runtime  ──► shinobu-core (v1.6.0 · Frozen L0 · HTTP/SSE)     │
   │                      ├── reiji-maigo  (v0.4.0 · Working Memory)     │
   │                      ├── rasen-fuukin (v0.7.0 · Prospective Intent) │
   │                      └── jizaihou     (v0.9.0 · 4-Tier Actuation)   │
@@ -49,11 +49,11 @@ Install the four microkernels separately (or place sibling checkouts beside this
 
 | Microkernel | Baseline | Role | Single-Kernel Contract |
 | :--- | :---: | :--- | :--- |
-| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu) (`shinobu-core`) | `1.5.0` | Host orchestration, frozen L0 prefix, append-only memory, HTTP/SSE, native frontend slot | [`PROTOCOL.md`](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL.md) · [`FRONTEND_PROTOCOL.md`](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md) · [`FRONTEND_GUIDE.md`](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_GUIDE.md) |
+| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu) (`shinobu-core`) | `1.6.0` | Host orchestration, frozen L0 prefix, append-only memory, HTTP/SSE, native frontend slot | [`PROTOCOL.md`](https://github.com/zanex-dev/shinobu/blob/main/PROTOCOL.md) · [`FRONTEND_PROTOCOL.md`](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md) · [`FRONTEND_GUIDE.md`](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_GUIDE.md) |
 | [`zanex-dev/reiji-maigo`](https://github.com/zanex-dev/reiji-maigo) | `0.4.0` | Dual-tier working memory, bitemporal cards, evidence & three-bee curation | [`PROTOCOL.md`](https://github.com/zanex-dev/reiji-maigo/blob/main/PROTOCOL.md) |
 | [`zanex-dev/rasen-fuukin`](https://github.com/zanex-dev/rasen-fuukin) | `0.7.0` | Prospective intentions, read-only staging sandbox, VoI whisper gate | [`PROTOCOL.md`](https://github.com/zanex-dev/rasen-fuukin/blob/main/PROTOCOL.md) |
 | [`zanex-dev/jizaihou`](https://github.com/zanex-dev/jizaihou) | `0.9.0` | Guarded 4-tier execution waterfall, JRP/1.1 slots & 0-token signals | [`PROTOCOL.md`](https://github.com/zanex-dev/jizaihou/blob/main/PROTOCOL.md) |
-| **Optional Perimeter** | — | [`acerola-orion`](https://github.com/zanex-dev/acerola-orion) (`2.4.5`, read-only telemetry & ops UI), [`agent-blindfold`](https://github.com/zanex-dev/agent-blindfold) (`1.2.0`, inbound `PreToolUse` media firewall), [`kiss-shot`](https://github.com/zanex-dev/kiss-shot) (`1.3.0`, outbound `AES-256-GCM` GPU offload) | Zero hard import (see [`JP-10`](JOINT_PROTOCOL.md#jp-10-optional-ecosystem-perimeter-v1-non-goals-v2-extension-slot-and-conformance)) |
+| **Optional Perimeter** | — | [`acerola-orion`](https://github.com/zanex-dev/acerola-orion) (`2.5.0`, read-only telemetry & ops UI), [`agent-blindfold`](https://github.com/zanex-dev/agent-blindfold) (`1.2.0`, inbound `PreToolUse` media firewall), [`kiss-shot`](https://github.com/zanex-dev/kiss-shot) (`1.3.0`, outbound `AES-256-GCM` GPU offload) | Zero hard import (see [`JP-10`](JOINT_PROTOCOL.md#jp-10-optional-ecosystem-perimeter-v1-non-goals-v2-extension-slot-and-conformance)) |
 
 ---
 
@@ -125,7 +125,9 @@ Following the same **open specification, protected runtime** principle as [`jiza
 
 | Scope | Files | License |
 | :--- | :--- | :--- |
-| **Joint Protocol Specification & Templates** | `JOINT_PROTOCOL.md`, `JOINT_PROTOCOL_ZH.md`, `configs/*.json`, `frontend/manifest.json` schema | **`CC0-1.0 OR MIT`** — free to implement, adapt, or build compatible commercial/open-source clients, frontends, and bridges. |
-| **Suite Runtime Source & Scripts** | `shinobu_suite/`, `quad_fusion.py`, `smoke_quad_fusion.py`, `suite_build.py`, `scripts/`, `tests/` | **`PolyForm-Noncommercial-1.0.0`** ([`LICENSE`](LICENSE)) — free for personal, academic, and noncommercial use; commercial use requires prior written authorization. |
+| **Joint Protocol Specification & Templates** | `JOINT_PROTOCOL.md`, `JOINT_PROTOCOL_ZH.md`, `configs/*.json`, `frontend/manifest.json` schema | **[MIT](https://spdx.org/licenses/MIT.html)** — retain the copyright and permission notice when copying or redistributing the specification, templates, or substantial portions thereof. Copyright (c) 2026 zanex-dev. |
+| **All Other Repository Files** | `shinobu_suite/`, `quad_fusion.py`, `smoke_quad_fusion.py`, `suite_build.py`, `scripts/`, `tests/`, `frontend/` implementations except `manifest.json`, and all other files | **`PolyForm-Noncommercial-1.0.0`** ([`LICENSE`](LICENSE)) — noncommercial use is permitted under its Permitted Purpose; uses outside its Permitted Purpose require prior written authorization. |
 
 > **Upstream Kernel Notice**: This repository declares `dependencies = []`. Each assembled microkernel (`shinobu-core`, `reiji-maigo`, `rasen-fuukin`, `jizaihou`, and optional perimeter repos) remains governed by its own repository's `PolyForm-Noncommercial-1.0.0` license.
+
+> **Contributions**: Issues and discussions are welcome; without a prior written contributor license agreement granting `zanex-dev` commercial dual-licensing rights, external code pull requests are not merged and external copyrightable patches or contributions submitted via Issues, Discussions, or other channels are not incorporated (factual feedback may be independently re-implemented).

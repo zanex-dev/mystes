@@ -23,14 +23,30 @@ def build_editable(wheel_directory, config_settings=None, metadata_directory=Non
     return _wheel(wheel_directory, editable=True)
 
 
+def _metadata_bytes():
+    metadata_lines = [
+        'Metadata-Version: 2.4',
+        f'Name: {PROJECT["name"]}',
+        f'Version: {PROJECT["version"]}',
+        f'Requires-Python: {PROJECT["requires-python"]}',
+    ]
+    if 'license' in PROJECT:
+        metadata_lines.append(f'License-Expression: {PROJECT["license"]}')
+    for lf in PROJECT.get('license-files', []):
+        metadata_lines.append(f'License-File: {lf}')
+    return ('\n'.join(metadata_lines) + '\n').encode('utf-8')
+
+
 def _wheel(directory, editable):
     name = STEM + '-py3-none-any.whl'
+    license_files = PROJECT.get('license-files', [])
     entries = {
-        INFO + '/METADATA': (f'Metadata-Version: 2.4\nName: {PROJECT["name"]}\n'
-                            f'Version: {PROJECT["version"]}\nRequires-Python: >=3.15\n').encode(),
+        INFO + '/METADATA': _metadata_bytes(),
         INFO + '/WHEEL': b'Wheel-Version: 1.0\nGenerator: suite_build\nRoot-Is-Purelib: true\nTag: py3-none-any\n',
         INFO + '/entry_points.txt': b'[console_scripts]\nshinobu-suite = shinobu_suite.cli:main\n',
     }
+    for lf in license_files:
+        entries[INFO + '/licenses/' + lf] = (ROOT / lf).read_bytes()
     if editable:
         entries['shinobu_suite.pth'] = (str(ROOT) + '\n').encode('utf-8')
     else:
@@ -62,6 +78,10 @@ def build_sdist(sdist_directory, config_settings=None):
         'AGENTS.md', 'JOINT_PROTOCOL.md', 'JOINT_PROTOCOL_ZH.md',
     )
     with tarfile.open(Path(sdist_directory) / name, 'w:gz') as archive:
+        metadata = _metadata_bytes()
+        info = tarfile.TarInfo(STEM + '/PKG-INFO')
+        info.size = len(metadata)
+        archive.addfile(info, io.BytesIO(metadata))
         paths = [ROOT / fname for fname in root_files if (ROOT / fname).is_file()]
         for folder in ('shinobu_suite', 'frontend', 'scripts', 'tests', 'configs'):
             paths.extend(path for path in (ROOT / folder).rglob('*')

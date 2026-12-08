@@ -224,11 +224,11 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(metadata['project']['name'], 'shinobu-suite')
         self.assertEqual(metadata['project']['requires-python'], '>=3.15')
         self.assertEqual(metadata['project']['dependencies'], [])
-        self.assertEqual(metadata['project']['license'], 'PolyForm-Noncommercial-1.0.0')
+        self.assertEqual(metadata['project']['license'], 'PolyForm-Noncommercial-1.0.0 AND MIT')
         self.assertEqual(metadata['project']['urls']['Repository'], 'https://github.com/zanex-dev/mystes')
         license_text = (ROOT / 'LICENSE').read_text(encoding='utf-8')
         self.assertIn('PolyForm Noncommercial License 1.0.0', license_text)
-        self.assertIn('CC0-1.0 OR MIT', license_text)
+        self.assertIn('https://spdx.org/licenses/MIT.html', license_text)
         self.assertIn('https://github.com/zanex-dev/mystes', license_text)
         forbidden = ('acerola' + '_orion', 'acerola' + '-orion', 'urllib' + '.request',
                      'c:' + '\\users\\')
@@ -268,7 +268,7 @@ class SuiteTests(unittest.TestCase):
                 text = (ROOT / name).read_text(encoding='utf-8')
                 self.assertEqual(re.findall(r'^## (JP-\d+):', text, re.MULTILINE),
                                  [f'JP-{i}' for i in range(1, 11)])
-                for term in ('CC0-1.0 OR MIT', 'PolyForm-Noncommercial-1.0.0',
+                for term in ('https://spdx.org/licenses/MIT.html', 'PolyForm-Noncommercial-1.0.0',
                              'zanex-dev/mystes', 'Mode A', 'Mode B', '/api/suite/pulse', 'SHINOBU_FRONTEND_DIR',
                              'single-writer', 'pid.lock', '1 MiB', '64 KiB', '0.25s', '60s',
                              'ACEROLA' + '_ORION_DISABLE_PLUGINS', 'SHINOBU_DISABLE_PLUGINS',
@@ -398,9 +398,17 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(wheel_name, suite_build.STEM + '-py3-none-any.whl')
         with zipfile.ZipFile(dist / wheel_name) as archive:
             self.assertFalse(required - set(archive.namelist()), 'wheel missing required files')
+            metadata = archive.read(suite_build.INFO + '/METADATA').decode('utf-8')
+            self.assertIn('License-Expression: PolyForm-Noncommercial-1.0.0 AND MIT\n', metadata)
+            self.assertIn('License-File: LICENSE\n', metadata)
         with tarfile.open(dist / sdist_name, 'r:gz') as archive:
             names = {name.removeprefix(suite_build.STEM + '/') for name in archive.getnames()}
             self.assertFalse(required - names, 'sdist missing required files')
+            self.assertIn('PKG-INFO', names)
+            with archive.extractfile(suite_build.STEM + '/PKG-INFO') as pkg_info:
+                metadata = pkg_info.read().decode('utf-8')
+            self.assertIn('License-Expression: PolyForm-Noncommercial-1.0.0 AND MIT\n', metadata)
+            self.assertIn('License-File: LICENSE\n', metadata)
 
     def test_sibling_discovery_supports_public_github_repo_names_and_guides(self):
         import tarfile

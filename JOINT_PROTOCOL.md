@@ -1,11 +1,12 @@
 # Quad-Kernel Joint Protocol (`JP-1`–`JP-10`)
 
 <p align="center">
-  <strong>English</strong> · <a href="JOINT_PROTOCOL_ZH.md">简体中文</a> · <a href="README.md">README</a> · <a href="configs/mcp_client_readonly.json">Mode A Read-Only</a> · <a href="configs/mcp_client_full.json">Mode A Full</a> · <a href="configs/shinobu_inbound_mcp.json">Shinobu Inbound</a>
+  <strong>English</strong> · <a href="JOINT_PROTOCOL_ZH.md">简体中文</a> · <a href="README.md">README</a> · <a href="configs/mcp_client_readonly.json">Mode A Read-Only</a> · <a href="configs/mcp_client_full.json">Mode A Full</a> · <a href="configs/shinobu_inbound_mcp.json">Shinobu Inbound</a> · <a href="LICENSE">License</a>
 </p>
 
-> **Protocol Baseline**: `zanex-dev/mystes` (`shinobu-suite`) **`v0.1.0`** · Python **`>=3.15`** · Core Dependencies: **`[]` (stdlib only)**
-> **Dual-License Separation**: This specification (`JOINT_PROTOCOL.md`, `JOINT_PROTOCOL_ZH.md`), MCP configuration templates (`configs/*.json`), and the `frontend/manifest.json` slot schema are dual-licensed under **`CC0-1.0 OR MIT`** so third-party clients, frontends, and bridges can implement them without commercial licensing friction. Suite runtime source code (`shinobu_suite/`, `quad_fusion.py`, `smoke_quad_fusion.py`, `suite_build.py`, `scripts/`, `tests/`) and each upstream microkernel remain licensed under **`PolyForm-Noncommercial-1.0.0`** ([`LICENSE`](LICENSE)).
+> **Contract Baseline**: `shinobu-suite` **`v0.1.0`** · **Author**: [`zanex-dev`](https://github.com/zanex-dev) · **Repo**: [`zanex-dev/mystes`](https://github.com/zanex-dev/mystes) · **Runtime**: Python `>=3.15` (`dependencies = []`) · **CLI**: `shinobu-suite`
+> **License Boundary**: Public protocol specifications (`*PROTOCOL*.md`), MCP configuration templates (`configs/*.json`), and the frontend slot schema (`frontend/manifest.json`) are licensed under [MIT](https://spdx.org/licenses/MIT.html); retain the copyright and permission notice when copying or redistributing this specification, its templates, or substantial portions thereof. Except for this whitelist and third-party materials with their own notices, all other files remain under the **`PolyForm-Noncommercial-1.0.0`** Noncommercial Source-Available license ([`LICENSE`](LICENSE)); uses outside its Permitted Purpose require prior written authorization from zanex-dev. All `frontend/` implementation files other than `manifest.json` remain PolyForm NC.
+> **MIT Notice**: Copyright (c) 2026 zanex-dev. Retain the copyright and permission notice when redistributing.
 
 This specification defines the cross-kernel wire contracts, ownership invariants, headless daemon guarantees, pluggable external frontend slot, and optional ecosystem perimeter boundaries for assembling four orthogonal microkernels:
 
@@ -43,7 +44,7 @@ Authoritative single-kernel contracts:
 
 | Repository / Distribution | Baseline | Responsibility | CLI / Home Env |
 | :--- | :---: | :--- | :--- |
-| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu) (`shinobu-core`) | `1.5.0` | Host orchestration, frozen L0 prefix, append-only conversation memory, HTTP/SSE | `shinobu` / `SHINOBU_HOME` |
+| [`zanex-dev/shinobu`](https://github.com/zanex-dev/shinobu) (`shinobu-core`) | `1.6.0` | Host orchestration, frozen L0 prefix, append-only conversation memory, HTTP/SSE | `shinobu` / `SHINOBU_HOME` |
 | [`zanex-dev/reiji-maigo`](https://github.com/zanex-dev/reiji-maigo) | `0.4.0` | Dual-tier working memory, bitemporal cards, evidence & three-bee curation | `reiji` / `REIJI_MAIGO_HOME` |
 | [`zanex-dev/rasen-fuukin`](https://github.com/zanex-dev/rasen-fuukin) | `0.7.0` | Prospective intentions, read-only staging sandbox, attention gate & tail whispers | `rasen` / `RASEN_FUUKIN_HOME` |
 | [`zanex-dev/jizaihou`](https://github.com/zanex-dev/jizaihou) | `0.9.0` | Guarded four-tier execution waterfall, JRP/1.1 state slots & 0-token signals | `jizai` / `JIZAIHOU_HOME` |
@@ -145,7 +146,7 @@ Source anchors: [`quad_fusion.py`](quad_fusion.py), [`shinobu_suite/cli.py`](shi
 
 ## JP-9: External Frontend Slot Protocol
 
-**Upstream authority:** Shinobu's native [FRONTEND_PROTOCOL.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md) / [FRONTEND_PROTOCOL_ZH.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md), also licensed **`CC0-1.0 OR MIT`**, defines the frontend Harness contract. `shinobu_core.ui.frontend_slot` and `DaemonServer` implement it natively; `shinobu-suite` inherits it without a parallel protocol.
+**Upstream authority:** Shinobu's native [FRONTEND_PROTOCOL.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL.md) / [FRONTEND_PROTOCOL_ZH.md](https://github.com/zanex-dev/shinobu/blob/main/FRONTEND_PROTOCOL_ZH.md), also licensed **`MIT`**, defines the frontend Harness contract. `shinobu_core.ui.frontend_slot` and `DaemonServer` implement it natively; `shinobu-suite` inherits it without a parallel protocol.
 
 The inherited contract covers safe static serving (traversal/symlink rejection with `403 {"error": "unsafe_or_missing_static_file"}`, Windows-safe MIME, `HEAD`, single-byte-range `206` / `416`), reserved routes (`/api/*`, `/v1/*`, `/v1`, `/health`, `/state`, `/events`, `/chat`, `/sleep`, `/mcp`, and permanent built-in `/ui` fallback), Bearer authentication and immediate `#token=` cleanup, and the complete HTTP/SSE wire contract. This includes `/chat` and `/events` two-channel cancellation via `/api/chat/cancel`, duck-typed numeric/ISO `Event.ts` parsing (`LT-1`), the 5×5 companion state machine, and existing companion extension ports `/api/compat`, `/v1/*`, `/api/avatar`, `/api/tts`, and `/api/bubble`. Its **Non-Goals** also apply: frontends must not rewrite frozen L0 or inject local vector memory/competing history, and must not pile edge state-machine monitoring panels onto the companion stage.
 
@@ -168,7 +169,7 @@ Source anchors: upstream [`shinobu_core/ui/frontend_slot.py`](https://github.com
 
 ## JP-10: Optional Ecosystem Perimeter, V1 Non-Goals, V2 Extension Slot and Conformance
 
-### 10.1 Optional Operational Sidecar — `acerola-orion` (`v2.4.5`)
+### 10.1 Optional Operational Sidecar — `acerola-orion` (`v2.5.0`)
 
 `acerola-orion` is strictly optional and pluggable—never a suite dependency and never imported directly by `shinobu-core` or `shinobu-suite`. Removing any Orion integration must leave the four core kernels completely functional.
 
