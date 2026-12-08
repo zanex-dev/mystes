@@ -11,11 +11,23 @@
   <img src="https://img.shields.io/badge/Spec%20%26%20Templates-MIT-2563eb" alt="Spec & Templates: MIT" />
 </p>
 
-**Mystes** (密斯提斯, distributed as `shinobu-suite`) is the zero-dependency assembly vessel, headless single-writer daemon, external frontend slot, and authoritative **Quad-Kernel Joint Protocol** (`JP-1`–`JP-10`) connecting four orthogonal Python 3.15+ microkernels without cross-kernel hard imports or a fifth coordinator database.
+**Mystes (`shinobu-suite`)** is an all-in-one local setup kit that brings together **long-term memory, low-interruption proactive reminders, guarded software/computer actions, and an optional desktop companion UI** on your own machine — with no database server and zero third-party packages to install.
 
-> **Start Here**: 👤 Humans → [**3-Minute Turnkey Setup Guide (`JOINT_GUIDE.md`)**](JOINT_GUIDE.md) · 🤖 AI Coding Agents → [**Autonomous Setup Playbook (`AGENTS.md`)**](AGENTS.md) · 📜 Implementers & Auditors → [**Joint Protocol (`JOINT_PROTOCOL.md`)**](JOINT_PROTOCOL.md)
+- **Four Local Capabilities in One Place**: Connects your host assistant (`shinobu`), long-term memory (`reiji-maigo`), condition-aware reminders (`rasen-fuukin`), and guarded local actions (`jizaihou`) cleanly — either as one local background service or as separate MCP tools.
+- **Zero External Dependencies, Local-Only Data**: Runs purely on the Python standard library — no Docker, no external database, and your data stays in your own local folder.
+- **Cost-Conscious & Swappable UI**: Designed to reuse chat cache instead of burning extra tokens, with four built-in visual themes you can enable or swap anytime (plus a safe built-in console fallback).
+- **Quick Start**: Follow the [**3-Minute Turnkey Setup Guide (`JOINT_GUIDE.md`)**](JOINT_GUIDE.md) or jump to [Quick Start Commands](#quick-start) below; or hand [**`AGENTS.md`**](AGENTS.md) to your AI coding assistant to set everything up automatically.
+
+> **⚠️ Early Prototype & Usage Boundaries**:
+> 1. **Generation-1 Prototype**: Everything here works end-to-end, but this is still a **first-generation working prototype**, not a finished final product — expect substantial iteration and refactoring as real daily usage teaches us what to improve.
+> 2. **Best Fit & Multi-Window Noise Limit**: Built for an asynchronous personal-assistant pace, **not for giant, dump-everything long-context workflows**. In particular, it **cannot yet handle the heavy process noise created when multiple chat and execution windows run in parallel inside the same workspace**. Rather than stuffing messy filtering logic into the four existing kernels, we left a clean slot for a separate next-generation **upstream denoiser (`V2 Filter`)** module.
+> 3. For the exact technical boundaries and reserved extension slot, see [Quad-Kernel Joint Protocol (`JOINT_PROTOCOL.md`)](JOINT_PROTOCOL.md#jp-10-optional-ecosystem-perimeter-v1-non-goals-v2-extension-slot-and-conformance).
+
+> 💡 **Reading Tip**: Everything above the divider is written in plain language so you can quickly see what this does and how to try it. Below the divider are deeper architecture, protocol, and security details. If any term or mechanism feels unfamiliar, just ask your AI assistant to explain it in plain English. If you are an **AI coding agent or system integrator**, jump straight to [AGENTS.md](AGENTS.md) and [JOINT_PROTOCOL.md](JOINT_PROTOCOL.md).
 
 ---
+
+> **Technical Profile**: **Mystes** (密斯提斯, distributed as `shinobu-suite`) is a **Local-First, Cache-Locked Agent Microkernel Suite & Control Plane** — the zero-dependency assembly vessel, headless single-writer daemon, external frontend slot, and authoritative **Quad-Kernel Joint Protocol** (`JP-1`–`JP-10`) connecting four orthogonal Python 3.15+ microkernels without cross-kernel hard imports or a fifth coordinator database.
 
 ## Architecture at a Glance
 
@@ -69,6 +81,8 @@ Install the four microkernels separately (or place sibling checkouts beside this
 
 ---
 
+<a id="quick-start"></a>
+
 ## Quick Start (Mode B)
 
 ```powershell
@@ -104,6 +118,13 @@ Mystes directly reuses `shinobu-core`'s native `shinobu_core.ui.frontend_slot` a
 | ![Mystes Frontend — moss-tactical](assets/screenshots/preset-moss-tactical_v1.png) | ![Mystes Frontend — endfield-paper](assets/screenshots/preset-endfield-paper_v1.png) |
 | **`monet-linen` (`origami`)** | **`phantom-crimson` (`slash`)** |
 | ![Mystes Frontend — monet-linen](assets/screenshots/preset-monet-linen_v1.png) | ![Mystes Frontend — phantom-crimson](assets/screenshots/preset-phantom-crimson_v1.png) |
+
+---
+
+## Positioning & Gen-1 Candid Scope
+
+- **What Mystes Is**: Not a monolithic agent framework or a reskinned chat wrapper. Treat a raw LLM as a stateless, amnesic, power-hungry CPU; Mystes and its four microkernels supply the **Local-First, Cache-Locked Agent Microkernel Suite & Control Plane** around it using pure Python 3.15+ stdlib — companion frontends are strictly swappable shells over `JP-9`.
+- **Technical Gen-1 Boundary (`JP-10.3`)**: As noted in plain terms above, interleaved turns and tool logs from **multi-window parallel execution inside the same workspace** generate heavy upstream noise that Gen-1 kernels cannot eliminate at the source. Rather than bloating the existing microkernels, upstream denoising is formally reserved under [`JP-10`](JOINT_PROTOCOL.md#jp-10-optional-ecosystem-perimeter-v1-non-goals-v2-extension-slot-and-conformance) (`JP-10.3`) as an independent **V2 `Filter / Denoiser`** slot.
 
 ---
 

@@ -11,11 +11,23 @@
   <img src="https://img.shields.io/badge/Spec%20%26%20Templates-MIT-2563eb" alt="协议与模板：MIT" />
 </p>
 
-**密斯提斯（Mystes，分发包 `shinobu-suite`）** 是面向四座零依赖 Python 3.15+ 微内核的**一键合体装配容器、无头单写守护进程、外置前端插槽**与权威 **四核联合协议（`JP-1`–`JP-10`）**。四核之间零反向硬导入，不额外引入第五协调库或第三方依赖。
+**密斯提斯（Mystes，`shinobu-suite`）** 是一套一键装机套件，把本地 AI 助手最常用的四项能力——**长期记忆、低打扰主动提醒、防翻车软件操控和桌面伴侣界面**——拼在一起直接跑在你的电脑上，不用搭外部数据库，也不用装一堆第三方依赖包。
 
-> **快速入口**：👤 人类新手 → [**3 分钟傻瓜装机指南（`JOINT_GUIDE_ZH.md`）**](JOINT_GUIDE_ZH.md) · 🤖 AI 助手代装 → [**AI 自动装机手册（`AGENTS.md`）**](AGENTS.md) · 📜 架构与协议 → [**四核联合协议（`JOINT_PROTOCOL_ZH.md`）**](JOINT_PROTOCOL_ZH.md)
+- **四合一本地协作**：把主对话助手（`shinobu`）、长期记忆（`reiji-maigo`）、条件提醒（`rasen-fuukin`）和安全执行（`jizaihou`）装在同一个本地服务里，互不打架，也可以按需拆开单用。
+- **零外部依赖、数据留在本机**：只靠 Python 自带标准库运行，不用装 Docker 或外部数据库，所有数据只存在你自己的本地目录里。
+- **省 Token、界面随心换**：尽量复用聊天缓存帮你省费用，随包自带 4 套可切换的桌面风格，不想用外置界面也能一键退回内置控制台。
+- **快速上手**：新手直接看 [**3 分钟傻瓜装机指南（`JOINT_GUIDE_ZH.md`）**](JOINT_GUIDE_ZH.md) 或跳转下方 [快速上手命令](#quick-start)；想让 AI 编程助手自动帮你装，把 [**`AGENTS.md`**](AGENTS.md) 丢给它就行。
+
+> **⚠️ 初代原型说明与使用边界**：
+> 1. **初代原型机（Gen-1）**：目前全套功能已经跑通，但它仍是**第一代实验性原型**，后续会结合真实日常使用反馈持续**大刀阔斧地迭代和重构**，并非最终定型版。
+> 2. **适用节奏与多窗并发边界**：它更适合“单人异步个人助手”的日常节奏，**不适合一次性灌入超长上下文的大水漫灌式工作流**；更重要的是，目前**解决不了在同一个工作区里同时开多个窗口并并行跑执行窗所产生的超高过程噪声问题**。我们不会把复杂的清洗逻辑硬塞进现有四个内核，而是已经在协议里留好插槽，交给下一代独立的**前置降噪过滤器（V2 Filter）**模块去解决。
+> 3. 技术边界与预留插槽定义见 [四核联合协议（`JOINT_PROTOCOL_ZH.md`）](JOINT_PROTOCOL_ZH.md#jp-10-可选生态外围v1-适用边界v2-扩展槽位与合规自证)。
+
+> 💡 **阅读提示**：分割线以上尽量用大白话讲清它能干嘛、怎么上手；分割线以下是偏深入的原理、架构与安全细节。如果看到任何没看懂的术语或机制，直接把本页或协议文件发给你的 AI 助手，让它用白话给你讲清楚就行。如果你是来接入、审计或二次开发的 **AI 编程助手 / 架构师**，请直接阅读 [AGENTS.md](AGENTS.md) 与 [JOINT_PROTOCOL_ZH.md](JOINT_PROTOCOL_ZH.md)。
 
 ---
+
+> **技术定位**：**密斯提斯（Mystes，分发包 `shinobu-suite`）** 是一套**本地优先、缓存锁定的微内核智能体运行时与治理基座**——作为四座零依赖 Python 3.15+ 微内核的一键合体装配容器、无头单写守护进程、外置前端插槽与权威 **四核联合协议（`JP-1`–`JP-10`）**，四核之间零反向硬导入，不额外引入第五协调库或第三方依赖。
 
 ## 全景拓扑
 
@@ -68,6 +80,8 @@
 
 ---
 
+<a id="quick-start"></a>
+
 ## 快速上手（Mode B）
 
 ```powershell
@@ -103,6 +117,13 @@ Mystes 直接复用 `shinobu-core` 原生 `shinobu_core.ui.frontend_slot` 与 `D
 | ![Mystes 外置前端 — moss-tactical](assets/screenshots/preset-moss-tactical_v1.png) | ![Mystes 外置前端 — endfield-paper](assets/screenshots/preset-endfield-paper_v1.png) |
 | **`monet-linen`（莫奈亚麻 / `origami`）** | **`phantom-crimson`（怪盗绯红 / `slash`）** |
 | ![Mystes 外置前端 — monet-linen](assets/screenshots/preset-monet-linen_v1.png) | ![Mystes 外置前端 — phantom-crimson](assets/screenshots/preset-phantom-crimson_v1.png) |
+
+---
+
+## 定位与初代（Gen-1）坦诚说明
+
+- **准确定义**：Mystes 不是传统大一统 Agent 框架，也不是套壳聊天前端。它把大模型视为无状态、易失忆、高耗电的“裸 CPU”，用纯 Python 3.15+ 标准库替其补齐外部的**本地优先、缓存锁定的微内核智能体运行时与治理基座**（微内核子系统、主板总线与治理控制面）；伴侣界面只是遵守 `JP-9` 协议的可热插拔外壳。
+- **初代多窗并发噪声边界（`JP-10.3`）**：呼应上文白话说明，现阶段在**同一工作区多窗口 / 并行执行窗**场景下产生的上游高并发过程噪声尚无法从源头消除；该能力不会硬塞进现有微内核，而是按 [`JP-10`](JOINT_PROTOCOL_ZH.md#jp-10-可选生态外围v1-适用边界v2-扩展槽位与合规自证)（`JP-10.3`）正式预留为后续独立的 **V2 `Filter / Denoiser`** 扩展槽位。
 
 ---
 
