@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 import json
+import logging
 from pathlib import Path
 import re
 from typing import Any
@@ -159,6 +160,7 @@ class QuadFusionSession:
     jizai_plugin: JizaiShinobuPlugin
     jizai_rasen_plugin: JizaiRasenPlugin
     _copilot_unsub: Callable[[], bool]
+    _extension_close: Callable[[], None] | None = field(default=None, repr=False)
     _closed: bool = field(default=False, init=False)
 
     def console_snapshot(self) -> dict[str, Any]:
@@ -183,6 +185,7 @@ class QuadFusionSession:
         self._closed = True
         first_err: Exception | None = None
         for step in (
+            self._extension_close,
             self._copilot_unsub,
             self.store.close,
             self.kernel.close,
@@ -190,6 +193,8 @@ class QuadFusionSession:
             self.card_bridge.close,
             self.reiji_engine.close,
         ):
+            if step is None:
+                continue
             try:
                 step()
             except Exception as exc:  # pragma: no cover - 逆序清理保证其余资源继续释放
@@ -209,6 +214,7 @@ def open_quad_fusion(
     include_v2: bool = False,
     jizai_priority: int = 110,
     history_limit: int = 50,
+    extension: Any = None,
 ) -> QuadFusionSession:
     """关闭自动插件发现，按唯一所有权显式完成四核单次热装配。"""
     base = Path(root_home)
@@ -246,9 +252,28 @@ def open_quad_fusion(
 
         kernel = ShinobuKernel(home=shinobu_home)
         cleanup_steps.append(kernel.close)
-        kernel.attach_plugin("reiji_maigo", reiji_plugin)
-        kernel.attach_plugin("rasen_fuukin", rasen_plugin)
-        kernel.attach_plugin("jizaihou", jizai_plugin)
+        bridges = {"reiji_maigo": reiji_plugin, "rasen_fuukin": rasen_plugin, "jizaihou": jizai_plugin}
+        extension_close = None
+        if extension is not None:
+            def extension_close() -> None:
+                try:
+                    close = getattr(extension, "close", None)
+                    if close is not None:
+                        close()
+                except Exception:
+                    logging.getLogger(__name__).exception("Bridge extension close failed")
+
+            cleanup_steps.append(extension_close)
+            try:
+                # Prepare the entire set before registering any callbacks.
+                wrapped = {name: extension.wrap_bridge(name, bridge) for name, bridge in bridges.items()}
+                if any(bridge is None for bridge in wrapped.values()):
+                    raise TypeError("wrap_bridge must return a bridge")
+                bridges = wrapped
+            except Exception:
+                logging.getLogger(__name__).exception("Bridge extension failed, using original bridges")
+        for name, bridge in bridges.items():
+            kernel.attach_plugin(name, bridge)
         copilot_unsub = attach_jizai_copilot_block(kernel, jizai_plugin, priority=jizai_priority)
         cleanup_steps.append(copilot_unsub)
 
@@ -284,4 +309,5 @@ def open_quad_fusion(
         jizai_plugin=jizai_plugin,
         jizai_rasen_plugin=jizai_rasen_plugin,
         _copilot_unsub=copilot_unsub,
+        _extension_close=extension_close,
     )
