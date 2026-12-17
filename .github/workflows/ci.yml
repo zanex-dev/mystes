@@ -50,7 +50,7 @@ jobs:
         run: python -B -W error::ResourceWarning smoke_quad_fusion.py
 
       - name: Run shinobu-suite unit test suite
-        run: python -B -W error::ResourceWarning -m unittest tests/test_suite.py -v
+        run: python -B -W error::ResourceWarning -m unittest discover -s tests -p "test_*.py" -v
 
       - name: Verify CLI init and doctor in clean temp home
         run: |
