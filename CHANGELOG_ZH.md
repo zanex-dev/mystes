@@ -18,8 +18,12 @@
 - **默认启用内置四主题伴侣前端与跨平台启动加固（`shinobu_suite/`、`scripts/`、`frontend/`）**：
   - `app`、`start` 及各平台启动脚本默认直接加载随仓四主题伴侣前端；加固 Windows/macOS/Linux 启动器、虚拟环境选择与 wheel 安装态的兄弟仓发现逻辑。
 
+### 修复与 CI
+- **Windows 脚本行尾规范与全量 CI 测试发现（`.gitattributes`、`.github/workflows/ci.yml`）**：强制 `*.sh` / `*.command` 脚本在 Windows 检出时保持 LF 行尾，并将 CI 切换为全量 `unittest discover`，确保全部测试集（含 `tests/test_extension_hook.py`）在 Linux 与 Windows 双平台完整运行。
+- **Linux 僵尸进程状态识别（`shinobu_suite/process.py`）**：`pid_alive(...)` 现将 Linux `/proc/<pid>/stat` 中的僵尸态（`Z`）进程判定为非存活，避免残留锁阻塞重启。
+
 ### 文档与元数据
-- 对齐 PolyForm NC 1.0 + MIT 联合协议/模板双许可边界与 PEP 639 包元数据，并在双语 README 补充白话导读、一代噪音边界声明与 AI 阅读指引。
+- 对齐 PolyForm NC 1.0 + MIT 联合协议/模板双许可边界与 PEP 639 包元数据，在双语 README 补充白话导读、一代噪音边界声明、AI 阅读指引，并补齐实时 CI 徽章与更新日志导航入口。
 
 ---
 

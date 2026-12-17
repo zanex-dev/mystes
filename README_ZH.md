@@ -1,10 +1,11 @@
 # 密斯提斯 · Mystes（`shinobu-suite`）— 四核合体套件与联合嵌合协议
 
 <p align="center">
-  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="JOINT_GUIDE_ZH.md">👤 3 分钟傻瓜指南</a> · <a href="AGENTS.md">🤖 丢给 AI 自动装 (AGENTS.md)</a> · <a href="JOINT_PROTOCOL_ZH.md">📜 联合协议 (JP-1..10)</a> · <a href="LICENSE">许可协议</a>
+  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="JOINT_GUIDE_ZH.md">👤 3 分钟傻瓜指南</a> · <a href="AGENTS.md">🤖 丢给 AI 自动装 (AGENTS.md)</a> · <a href="JOINT_PROTOCOL_ZH.md">📜 联合协议 (JP-1..10)</a> · <a href="CHANGELOG_ZH.md">更新日志</a> · <a href="LICENSE">许可协议</a>
 </p>
 
 <p align="center">
+  <a href="https://github.com/zanex-dev/mystes/actions/workflows/ci.yml"><img src="https://github.com/zanex-dev/mystes/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Python-%3E%3D3.15%20Stdlib-3776AB" alt="Python >=3.15 标准库" />
   <img src="https://img.shields.io/badge/Core%20Deps-0-059669" alt="零第三方依赖" />
   <img src="https://img.shields.io/badge/Code-PolyForm%20NC%201.0-e11d48" alt="源码：PolyForm NC 1.0" />

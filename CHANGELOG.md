@@ -18,8 +18,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Default Bundled Companion Frontend & Cross-Platform Launchers (`shinobu_suite/`, `scripts/`, `frontend/`)**:
   - Enabled the bundled 4-preset companion frontend by default across `app`, `start`, and platform launch scripts; hardened Windows/macOS/Linux launchers, virtual environment selection, and installed-wheel sibling discovery.
 
+### Fixed & CI
+- **Windows Shell Line Endings & Full CI Test Discovery (`.gitattributes`, `.github/workflows/ci.yml`)**: Enforced LF line endings for `*.sh` / `*.command` scripts on Windows checkouts and switched CI to full `unittest discover` so all test suites (including `tests/test_extension_hook.py`) run on both Linux and Windows.
+- **Linux Zombie Process Handling (`shinobu_suite/process.py`)**: Treated Linux `/proc/<pid>/stat` zombie (`Z`) processes as not alive in `pid_alive(...)` to prevent stale daemon locks.
+
 ### Documentation & Metadata
-- Aligned PolyForm NC 1.0 + MIT joint protocol/template license boundaries with PEP 639 package metadata, and added plain-language bilingual README intros, Gen-1 noise boundaries, and AI reading guides.
+- Aligned PolyForm NC 1.0 + MIT joint protocol/template license boundaries with PEP 639 package metadata, added plain-language bilingual README intros, Gen-1 noise boundaries, AI reading guides, and added live CI badges & changelog links to bilingual READMEs.
 
 ---
 

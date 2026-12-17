@@ -1,10 +1,11 @@
 # Mystes (`shinobu-suite`) — Quad-Kernel Assembly & Joint Protocol
 
 <p align="center">
-  <strong>English</strong> · <a href="README_ZH.md">简体中文</a> · <a href="JOINT_GUIDE.md">👤 3-Min Guide</a> · <a href="AGENTS.md">🤖 AI Auto-Setup (AGENTS.md)</a> · <a href="JOINT_PROTOCOL.md">📜 Protocol (JP-1..10)</a> · <a href="LICENSE">License</a>
+  <strong>English</strong> · <a href="README_ZH.md">简体中文</a> · <a href="JOINT_GUIDE.md">👤 3-Min Guide</a> · <a href="AGENTS.md">🤖 AI Auto-Setup (AGENTS.md)</a> · <a href="JOINT_PROTOCOL.md">📜 Protocol (JP-1..10)</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="LICENSE">License</a>
 </p>
 
 <p align="center">
+  <a href="https://github.com/zanex-dev/mystes/actions/workflows/ci.yml"><img src="https://github.com/zanex-dev/mystes/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Python-%3E%3D3.15%20Stdlib-3776AB" alt="Python >=3.15 Stdlib" />
   <img src="https://img.shields.io/badge/Core%20Deps-0-059669" alt="0 Dependencies" />
   <img src="https://img.shields.io/badge/Code-PolyForm%20NC%201.0-e11d48" alt="Code: PolyForm NC 1.0" />
